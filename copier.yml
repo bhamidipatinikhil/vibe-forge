@@ -17,109 +17,100 @@ _skip_if_exists: [README.md, "docs/decisions/*.md", "/src/**", "/tests/**", "/mi
 # Process kinds (workspace, rust-cli, ...) are the substrate only: no web app, database, auth or pnpm manifest.
 # Copier renders _exclude with Jinja and splits the result on line breaks, so one block lists every app-only path.
 _exclude:
-{% if kind not in ['web', 'service'] %}
-  - /src
-  - /tests
-  - /migrations
-  - db
-  - flags
-  - package.json
-  - pnpm-lock.yaml
-  - pnpm-workspace.yaml
-  - tsconfig.json
-  - tsconfig.build.json
-  - biome.json
-  - eslint.config.js
-  - knip.json
-  - .jscpd.json
-  - .dependency-cruiser.cjs
-  - stryker.config.json
-  - stryker.domain.config.json
-  - typedoc.json
-  - vitest.config.ts
-  - vitest.unit.config.ts
-  - playwright.config.ts
-{% if kind == 'web' %}
-  - vite.config.ts
-  - vitest.browser.config.ts
-  - components.json
-  - content-collections.ts
-  - lighthouserc.json
-  - .size-limit.json
-  - project.inlang
-  - messages
-  - content
-  - public
-{% endif %}
-  - Dockerfile
-  - .dockerignore
-  - .squawk.toml
-  - .zap
-  - sgconfig.yml
-  - rules
-  - rule-tests
-  - commitlint.config.js
-  - .changeset
-  - scripts/db.ts
-  - scripts/with-pg.ts
-  - scripts/gen.ts
-  - scripts/emit-openapi.ts
-  - scripts/env-example.ts
-  - scripts/bootstrap-generated.sh
-  - scripts/dev.ts
-  - scripts/lib
-  - docs/services.md
-  - docs/runbooks
-  - docs/decisions/0002-stack.md
-  - docs/decisions/0003-feature-modules.md
-  - .github/workflows/secpass.yml
-  - .github/workflows/supply-chain.yml
-  - .github/workflows/deploy.yml
-  - .github/workflows/migrations.yml
-  - .github/workflows/ci.yml
-{% endif %}
-{% if kind != 'workspace' %}
-  - .github/workflows/workspace-check.yml
-{% endif %}
-{% if kind != 'rust-cli' %}
-  - Cargo.toml
-  - Cargo.lock
-  - deny.toml
-  - crates
-{% endif %}
-{% if kind != 'python-ml' %}
-  - {{ project_slug | replace('-', '_') }}
-  - pyproject.toml
-  - uv.lock
-  - /configs
-  - /data
-  - /models
-  - /notebooks
-  - model_card.md
-  - docs/gpu-support.md
-  - scripts/train.py
-  - scripts/eval.py
-  - .github/workflows/python-check.yml
-{% endif %}
-{% if kind != 'godot' %}
-  - project.godot
-  - export_presets.cfg
-  - scenes
-  - scripts/counter.gd
-  - scripts/main.gd
-  - scripts/tests
-  - .github/workflows/godot-check.yml
-  - docs/decisions/0010-godot.md
-{% endif %}
-{% if kind != 'flutter' %}
-  - pubspec.yaml
-  - pubspec.lock
-  - /lib
-  - /test
-  - analysis_options.yaml
-  - .github/workflows/flutter-check.yml
-  - docs/decisions/0009-flutter.md
-{% endif %}
+  - "{% if kind not in ['web', 'service'] %}/src{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind not in ['web', 'service'] %}/tests{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind not in ['web', 'service'] %}/migrations{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind not in ['web', 'service'] %}db{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind not in ['web', 'service'] %}flags{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind not in ['web', 'service'] %}package.json{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind not in ['web', 'service'] %}pnpm-lock.yaml{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind not in ['web', 'service'] %}pnpm-workspace.yaml{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind not in ['web', 'service'] %}tsconfig.json{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind not in ['web', 'service'] %}tsconfig.build.json{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind not in ['web', 'service'] %}biome.json{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind not in ['web', 'service'] %}eslint.config.js{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind not in ['web', 'service'] %}knip.json{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind not in ['web', 'service'] %}.jscpd.json{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind not in ['web', 'service'] %}.dependency-cruiser.cjs{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind not in ['web', 'service'] %}stryker.config.json{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind not in ['web', 'service'] %}stryker.domain.config.json{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind not in ['web', 'service'] %}typedoc.json{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind not in ['web', 'service'] %}vitest.config.ts{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind not in ['web', 'service'] %}vitest.unit.config.ts{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind not in ['web', 'service'] %}playwright.config.ts{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind not in ['web', 'service'] %}Dockerfile{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind not in ['web', 'service'] %}.dockerignore{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind not in ['web', 'service'] %}.squawk.toml{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind not in ['web', 'service'] %}.zap{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind not in ['web', 'service'] %}sgconfig.yml{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind not in ['web', 'service'] %}rules{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind not in ['web', 'service'] %}rule-tests{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind not in ['web', 'service'] %}commitlint.config.js{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind not in ['web', 'service'] %}.changeset{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind not in ['web', 'service'] %}scripts/db.ts{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind not in ['web', 'service'] %}scripts/with-pg.ts{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind not in ['web', 'service'] %}scripts/gen.ts{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind not in ['web', 'service'] %}scripts/emit-openapi.ts{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind not in ['web', 'service'] %}scripts/env-example.ts{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind not in ['web', 'service'] %}scripts/bootstrap-generated.sh{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind not in ['web', 'service'] %}scripts/dev.ts{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind not in ['web', 'service'] %}scripts/lib{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind not in ['web', 'service'] %}docs/services.md{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind not in ['web', 'service'] %}docs/runbooks{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind not in ['web', 'service'] %}docs/decisions/0002-stack.md{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind not in ['web', 'service'] %}docs/decisions/0003-feature-modules.md{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind not in ['web', 'service'] %}.github/workflows/secpass.yml{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind not in ['web', 'service'] %}.github/workflows/supply-chain.yml{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind not in ['web', 'service'] %}.github/workflows/deploy.yml{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind not in ['web', 'service'] %}.github/workflows/migrations.yml{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind not in ['web', 'service'] %}.github/workflows/ci.yml{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind == 'web' %}vite.config.ts{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind == 'web' %}vitest.browser.config.ts{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind == 'web' %}components.json{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind == 'web' %}content-collections.ts{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind == 'web' %}lighthouserc.json{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind == 'web' %}.size-limit.json{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind == 'web' %}project.inlang{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind == 'web' %}messages{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind == 'web' %}content{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind == 'web' %}public{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind != 'workspace' %}.github/workflows/workspace-check.yml{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind != 'rust-cli' %}Cargo.toml{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind != 'rust-cli' %}Cargo.lock{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind != 'rust-cli' %}deny.toml{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind != 'rust-cli' %}crates{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind != 'python-ml' %}{{{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind != 'python-ml' %}project_slug{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind != 'python-ml' %}|{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind != 'python-ml' %}replace('-',{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind != 'python-ml' %}'_'){% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind != 'python-ml' %}}}{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind != 'python-ml' %}pyproject.toml{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind != 'python-ml' %}uv.lock{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind != 'python-ml' %}/configs{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind != 'python-ml' %}/data{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind != 'python-ml' %}/models{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind != 'python-ml' %}/notebooks{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind != 'python-ml' %}model_card.md{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind != 'python-ml' %}docs/gpu-support.md{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind != 'python-ml' %}scripts/train.py{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind != 'python-ml' %}scripts/eval.py{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind != 'python-ml' %}.github/workflows/python-check.yml{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind != 'godot' %}project.godot{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind != 'godot' %}export_presets.cfg{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind != 'godot' %}scenes{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind != 'godot' %}scripts/counter.gd{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind != 'godot' %}scripts/main.gd{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind != 'godot' %}scripts/tests{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind != 'godot' %}.github/workflows/godot-check.yml{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind != 'godot' %}docs/decisions/0010-godot.md{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind != 'flutter' %}pubspec.yaml{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind != 'flutter' %}pubspec.lock{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind != 'flutter' %}/lib{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind != 'flutter' %}/test{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind != 'flutter' %}analysis_options.yaml{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind != 'flutter' %}.github/workflows/flutter-check.yml{% else %}.nonexistent-sentinel{% endif %}"
+  - "{% if kind != 'flutter' %}docs/decisions/0009-flutter.md{% else %}.nonexistent-sentinel{% endif %}"
 # Entries run during `copier update` when the project crosses the version: add one when a file is renamed/removed,
 # or when a release needs a hand merge of project-owned files (then CHANGELOG.md says "Manual upgrade from <tag>").
 # Projects follow the template's main branch (new-project.sh and template-update.yml pass --vcs-ref main), and a
