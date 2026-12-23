@@ -103,7 +103,6 @@ export async function main(args: readonly string[]): Promise<number> {
 			return generate(false);
 		case "check":
 			return generate(true);
-		case undefined:
 		default:
 			process.stderr.write("usage: tsx scripts/db.ts up|down|generate|check\n");
 			return 2;

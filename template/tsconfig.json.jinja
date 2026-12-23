@@ -32,12 +32,16 @@
 		"skipLibCheck": true,
 		"noEmit": true
 	},
+{%- if kind == 'service' %}
+	"include": ["src/**/*", "tests/**/*", "scripts/**/*", "*.config.ts"]
+{%- else %}
 	"include": [
 		"src/**/*",
 		"tests/**/*",
 		"scripts/**/*",
 		"*.config.ts"{% if kind == 'web' %},
 		"content-collections.ts"{% endif %}
-	]{% if kind == 'web' %},
+	]
+{%- endif %}{% if kind == 'web' %},
 	"exclude": ["src/ui/paraglide/**"]{% endif %}
 }

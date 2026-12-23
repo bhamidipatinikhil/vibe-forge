@@ -3,6 +3,7 @@
 import { execFileSync } from "node:child_process";
 import {
 	chmodSync,
+	existsSync,
 	mkdirSync,
 	mkdtempSync,
 	readFileSync,
@@ -42,17 +43,19 @@ esac
 	return { calls, dir };
 };
 
-const run = (dir: string, calls: string, list = "[]") =>
-	execFileSync(process.execPath, [script, "--bd"], {
+const run = (dir: string, calls: string, list = "[]") => {
+	const { PATH } = process.env;
+	return execFileSync(process.execPath, [script, "--bd"], {
 		cwd: dir,
 		encoding: "utf8",
 		env: {
 			...process.env,
 			BD_CALLS: calls,
 			BD_LIST: list,
-			PATH: `${join(dir, "bin")}:${process.env.PATH ?? ""}`,
+			PATH: `${join(dir, "bin")}:${PATH ?? ""}`,
 		},
 	});
+};
 
 afterEach(() => {
 	for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
@@ -78,6 +81,6 @@ describe("sync-tasks --bd", () => {
 		]);
 		const out = run(dir, calls, list);
 		expect(out).toContain("0 created, 2 already tracked");
-		expect(readFileSync(calls, "utf8")).not.toContain("create|");
+		expect(existsSync(calls)).toBe(false); // no create ever ran, so the stub wrote no log
 	});
 });

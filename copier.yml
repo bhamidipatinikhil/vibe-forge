@@ -14,6 +14,66 @@ _answers_file: .copier-answers.yml
 _skip_if_exists: [README.md, "docs/decisions/*.md", "src/**", "tests/**", "migrations/**", "content/**",
                   "messages/**", "project.inlang/settings.json", "flags/flags.json", "db/schema.sql",
                   .env.example, openapi.json, pnpm-lock.yaml, flake.lock]
+# The workspace kind is the process substrate only: no app, database, auth or package manifest. Copier renders
+# _exclude with Jinja and splits the result on line breaks, so one block lists every app-only path.
+_exclude:
+  - |
+    {% if kind == 'workspace' %}src
+    tests
+    migrations
+    db
+    flags
+    package.json.jinja
+    pnpm-lock.yaml
+    pnpm-workspace.yaml.jinja
+    tsconfig.json.jinja
+    tsconfig.build.json.jinja
+    biome.json.jinja
+    eslint.config.js.jinja
+    knip.json.jinja
+    .jscpd.json
+    .dependency-cruiser.cjs.jinja
+    stryker.config.json
+    stryker.domain.config.json
+    typedoc.json
+    vitest.config.ts.jinja
+    vitest.unit.config.ts
+    playwright.config.ts.jinja
+    {% if kind == 'web' %}vite.config.ts
+    vitest.browser.config.ts
+    components.json
+    content-collections.ts
+    lighthouserc.json
+    .size-limit.json
+    project.inlang
+    messages
+    content
+    public{% endif %}
+    Dockerfile.jinja
+    .dockerignore
+    .squawk.toml
+    .zap
+    sgconfig.yml
+    rules
+    rule-tests
+    commitlint.config.js
+    .changeset
+    scripts/db.ts
+    scripts/with-pg.ts
+    scripts/gen.ts
+    scripts/emit-openapi.ts
+    scripts/env-example.ts.jinja
+    scripts/bootstrap-generated.sh
+    scripts/dev.ts
+    scripts/lib
+    docs/services.md.jinja
+    docs/runbooks
+    docs/decisions/0002-stack.md.jinja
+    docs/decisions/0003-feature-modules.md.jinja
+    .github/workflows/secpass.yml
+    .github/workflows/supply-chain.yml
+    .github/workflows/deploy.yml
+    .github/workflows/migrations.yml{% else %}.nonexistent-sentinel{% endif %}
 # Entries run during `copier update` when the project crosses the version: add one when a file is renamed/removed,
 # or when a release needs a hand merge of project-owned files (then CHANGELOG.md says "Manual upgrade from <tag>").
 # Projects follow the template's main branch (new-project.sh and template-update.yml pass --vcs-ref main), and a
@@ -63,14 +123,15 @@ npm_scope:
 kind:
   type: str
   default: web
-  help: "Project kind: web (TanStack Start inside Hono; the default) or service (Hono API only). library is planned."
+  help: "Project kind: web, service, workspace (process only, any stack) or a planned stack."
   choices:
     "web = TanStack Start (React 19 SSR) inside Hono, plus Postgres, auth, jobs, email and flags": web
     "service = Hono + Zod OpenAPI API on @hono/node-server, plus Postgres, auth, jobs, email and flags": service
+    "workspace = process substrate only (agent workflow, plans, gates, docs); bring any stack": workspace
     "library = tsup + typedoc (planned, not implemented in this version)":
       value: library
-      validator: "not implemented in this version; choose web or service"
-  validator: "{% if kind not in ['web', 'service'] %}kind={{ kind }} is not implemented in this version (planned); choose web or service{% endif %}"
+      validator: "not implemented in this version; choose web, service or workspace"
+  validator: "{% if kind not in ['web', 'service', 'workspace'] %}kind={{ kind }} is not implemented in this version (planned); choose web, service or workspace{% endif %}"
 node_major:
   type: int
   choices: [26, 24]

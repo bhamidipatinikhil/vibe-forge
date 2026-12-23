@@ -85,7 +85,9 @@ const state = new Map();
 const visit = (t) => {
 	if (state.get(t.key) === "done") return;
 	if (state.get(t.key) === "visiting") {
-		console.error(`sync-tasks: dependency cycle involving ${t.feature}/${t.id}`);
+		console.error(
+			`sync-tasks: dependency cycle involving ${t.feature}/${t.id}`,
+		);
 		process.exit(1);
 	}
 	state.set(t.key, "visiting");

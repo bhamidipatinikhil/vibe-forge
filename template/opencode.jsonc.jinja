@@ -42,9 +42,17 @@
 		{ "action": "edit", "resource": "db/schema.sql", "effect": "ask" },
 		{ "action": "edit", "resource": "flags/*", "effect": "ask" },
 		{ "action": "edit", "resource": "rules/*", "effect": "ask" },
-		{ "action": "edit", "resource": "*.config.{js,ts,mjs,cjs,json}", "effect": "ask" },
+		{
+			"action": "edit",
+			"resource": "*.config.{js,ts,mjs,cjs,json}",
+			"effect": "ask"
+		},
 		{ "action": "edit", "resource": "tsconfig*.json", "effect": "ask" },
-		{ "action": "edit", "resource": ".dependency-cruiser.cjs", "effect": "ask" },
+		{
+			"action": "edit",
+			"resource": ".dependency-cruiser.cjs",
+			"effect": "ask"
+		},
 		{ "action": "edit", "resource": "Dockerfile", "effect": "ask" },
 
 		// Shell: installs, pushes and destructive commands ask; forced destruction and raw downloads are denied.
@@ -73,15 +81,55 @@
 
 		// Outside the project: ask, except the package caches installs need.
 		{ "action": "external_directory", "resource": "*", "effect": "ask" },
-		{ "action": "external_directory", "resource": "$HOME/.cache/pnpm/*", "effect": "allow" },
-		{ "action": "external_directory", "resource": "$HOME/.local/share/pnpm/*", "effect": "allow" },
-		{ "action": "external_directory", "resource": "$HOME/.cache/uv/*", "effect": "allow" },
-		{ "action": "external_directory", "resource": "$HOME/.npm/*", "effect": "allow" },
-		{ "action": "external_directory", "resource": "$HOME/.cargo/*", "effect": "allow" },
-		{ "action": "external_directory", "resource": "$HOME/.rustup/*", "effect": "allow" },
-		{ "action": "external_directory", "resource": "$HOME/.pub-cache/*", "effect": "allow" },
-		{ "action": "external_directory", "resource": "$HOME/.gradle/*", "effect": "allow" },
-		{ "action": "external_directory", "resource": "$HOME/.m2/*", "effect": "allow" },
-		{ "action": "external_directory", "resource": "$HOME/.cache/nix/*", "effect": "allow" }
+		{
+			"action": "external_directory",
+			"resource": "$HOME/.cache/pnpm/*",
+			"effect": "allow"
+		},
+		{
+			"action": "external_directory",
+			"resource": "$HOME/.local/share/pnpm/*",
+			"effect": "allow"
+		},
+		{
+			"action": "external_directory",
+			"resource": "$HOME/.cache/uv/*",
+			"effect": "allow"
+		},
+		{
+			"action": "external_directory",
+			"resource": "$HOME/.npm/*",
+			"effect": "allow"
+		},
+		{
+			"action": "external_directory",
+			"resource": "$HOME/.cargo/*",
+			"effect": "allow"
+		},
+		{
+			"action": "external_directory",
+			"resource": "$HOME/.rustup/*",
+			"effect": "allow"
+		},
+		{
+			"action": "external_directory",
+			"resource": "$HOME/.pub-cache/*",
+			"effect": "allow"
+		},
+		{
+			"action": "external_directory",
+			"resource": "$HOME/.gradle/*",
+			"effect": "allow"
+		},
+		{
+			"action": "external_directory",
+			"resource": "$HOME/.m2/*",
+			"effect": "allow"
+		},
+		{
+			"action": "external_directory",
+			"resource": "$HOME/.cache/nix/*",
+			"effect": "allow"
+		}
 	]
 }

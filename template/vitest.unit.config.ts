@@ -7,10 +7,7 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
 	test: {
 		name: "unit",
-		include: [
-			"src/**/*.{test,spec}.ts",
-			"tests/**/*.{test,spec}.ts",
-		],
+		include: ["src/**/*.{test,spec}.ts", "tests/**/*.{test,spec}.ts"],
 		exclude: [
 			"tests/e2e/**",
 			"tests/security/**",
