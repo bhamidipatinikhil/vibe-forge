@@ -1,0 +1,28 @@
+# 0009: Flutter pack
+
+Date: 2026-12-23
+Status: Accepted
+
+## Context
+
+`kind: flutter` generates a Flutter application that shares the L0 substrate without inheriting the Node
+app tree. Flutter ships its own Dart toolchain, test runner and platform scaffolding.
+
+## Decision
+
+- **Dart code, Flutter SDK from the flake.** `flutter` (which bundles `dart`) comes from the pinned
+  nixpkgs; `flutter_lints` and test packages come from `pubspec.yaml`.
+- **Platform scaffolding is generated, not shipped.** `just platform` runs `flutter create` for the
+  answered platform in a temporary directory and copies only that platform directory in. Generated
+  platform files stay out of the template and out of review noise.
+- **Gates**: `just check` = `dart format` check, `flutter analyze`, `flutter test --coverage` and
+  agent-config. `just ci` adds the release build for the selected platform.
+- **One platform answer** (`web` default, or `linux`): both are verifiable on Linux CI without an
+  Android SDK or a macOS host. Mobile platforms stay documented as manual `flutter create` additions.
+- **No shipped `pubspec.lock`**: the lock embeds the rendered package name; the first `flutter pub get`
+  writes it and the project commits it.
+
+## Consequences
+
+- CI stays on the cheapest verifiable platform; adding Android/iOS is a documented manual step.
+- The example is a counter with a unit test and a widget test, both deterministic.

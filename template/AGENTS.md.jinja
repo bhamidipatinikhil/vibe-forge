@@ -50,6 +50,20 @@ Process-only workspace: the agent workflow, plans and gates, with no app yet. Ad
 - Notebooks are exploration, never the source of truth: promote code with a test.
 - GPU runs are opt-in and never in CI (`docs/gpu-support.md`).
 - Commits: conventional, small; paste `just check`'s last lines as evidence.
+{% elif kind == 'flutter' -%}
+# {{ project_name }}
+
+## Commands (run inside the Nix shell; direnv loads it)
+- Gate (what "done" means): `just check` (dart format check, flutter analyze, flutter test); `just ci` adds the release build. CI runs exactly `just ci`.
+- One test: `flutter test test/widget_test.dart`
+- First run: `flutter pub get` (writes pubspec.lock; commit it).
+- Platform scaffold (once): `just platform`; commit the generated directory.
+
+## Conventions
+- Layout: `lib/src/` is plain Dart logic, `lib/main.dart` the widget entrypoint, `test/` mirrors `lib/`.
+- Widgets stay thin: move logic into `lib/src/` and unit-test it; widget tests cover the wiring.
+- Every public class has a doc comment; `flutter analyze` must stay clean.
+- Commits: conventional, small; paste `just check`'s last lines as evidence.
 {% else -%}
 # {{ project_name }}
 

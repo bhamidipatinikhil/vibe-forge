@@ -1,0 +1,12 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:{{ project_slug | replace('-', '_') }}/main.dart';
+
+void main() {
+  testWidgets('the button increments the count', (tester) async {
+    await tester.pumpWidget(const CounterApp());
+    expect(find.text('Count: 0'), findsOneWidget);
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pump();
+    expect(find.text('Count: 1'), findsOneWidget);
+  });
+}

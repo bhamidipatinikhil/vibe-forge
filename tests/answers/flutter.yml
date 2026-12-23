@@ -1,0 +1,13 @@
+# Answer set for the template's own tests: the Flutter kind (Dart app, web platform).
+project_name: Gate Test Flutter
+project_slug: gate-test-flutter
+github_owner: example-org
+npm_scope: ""
+kind: flutter
+node_major: 26
+with_playwright: false
+with_python: false
+with_devcontainer: false
+payments: none
+with_ai: false
+flutter_platform: web

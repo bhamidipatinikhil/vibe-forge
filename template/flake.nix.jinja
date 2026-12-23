@@ -44,6 +44,9 @@
             ruff pyright pip-audit
             stdenv.cc.cc.lib                                     # libstdc++ for numpy/torch wheels built off-FHS
             shellcheck trufflehog
+            {%- elif kind == 'flutter' %}
+            flutter{% if flutter_platform == 'linux' %} clang cmake ninja pkg-config gtk3{% endif %}
+            shellcheck trufflehog zizmor
             {%- else %}
             shellcheck trufflehog
             {%- endif %}

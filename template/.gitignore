@@ -52,3 +52,10 @@ data/*
 !data/.gitkeep
 models/*
 !models/.gitkeep
+
+# Flutter
+.dart_tool/
+build/
+coverage/
+.flutter-plugins
+.flutter-plugins-dependencies

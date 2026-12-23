@@ -91,6 +91,37 @@ opencode
 - `scripts/train.py`, `scripts/eval.py` - entrypoints; `configs/tiny.toml` holds the parameters.
 - `docs/gpu-support.md` - CUDA/ROCm reality, including the Steam Deck APU caveat.
 - `plans/<slug>/{spec,plan,tasks}.md` - the mediator contract for every feature (`pipelines/README.md`).
+{% elif kind == 'flutter' -%}
+# {{ project_name }}
+
+Generated from the vibe-forge Copier template (`flutter` kind): a Flutter app with the agent workflow, plans
+and gates. The template source and version are in `.copier-answers.yml`.
+
+## Quick start
+
+```sh
+direnv allow
+flutter pub get        # writes pubspec.lock; commit it
+just platform          # one-time: generate the web/ or linux/ directory
+just check
+opencode
+```
+
+## Commands
+
+| Command | Purpose |
+| --- | --- |
+| `just check` | The fast gate: dart format check, flutter analyze, flutter test with coverage |
+| `just ci` | `check` plus the release build |
+| `just platform` / `just build` | Generate the platform directory / build the release artifact |
+| `just sync-tasks` / `just ready` | The dependency-ordered task queue from `plans/**/*.md` |
+
+## Layout
+
+- `lib/src/counter.dart` - plain logic, unit-tested.
+- `lib/main.dart` - the widget entrypoint.
+- `test/` - unit and widget tests.
+- `plans/<slug>/{spec,plan,tasks}.md` - the mediator contract for every feature (`pipelines/README.md`).
 {% else -%}
 version are recorded in `.copier-answers.yml`. How to work here: [docs/PLAYBOOK.md](docs/PLAYBOOK.md).
 What the agent is told: [AGENTS.md](AGENTS.md) (kept under 60 lines, reviewed like code). The stack and what it

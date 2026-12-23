@@ -1,0 +1,8 @@
+# Paths the flutter pack owns in a render diff against kind=workspace.
+# Everything else it changes must be a core extension point (tests/packs/core-extension-points.txt).
+pubspec.yaml
+lib/*
+test/*
+analysis_options.yaml
+.github/workflows/flutter-check.yml
+docs/decisions/0009-flutter.md

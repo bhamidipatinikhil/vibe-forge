@@ -97,6 +97,29 @@ doctor:
     opencode --version
     @echo "doctor OK. Start OpenCode from the dev shell so direnv sees the Nix toolchain."
 
+{% elif kind == 'flutter' %}
+# The fast gate: formatting, analysis, tests and coverage.
+check: fmt-check lint test agent-config
+
+fmt:
+    dart format .
+fmt-check:
+    dart format --output=none --set-exit-if-changed .
+lint:
+    flutter analyze
+test:
+    flutter test --coverage
+# One-time platform scaffold from the Flutter SDK (copies only the platform directory).
+platform:
+    tmp=$$(mktemp -d) && flutter create --platforms={{ flutter_platform }} --project-name={{ project_slug | replace('-', '_') }} "$$tmp/app" >/dev/null && cp -R "$$tmp/app/{{ flutter_platform }}" . && rm -rf "$$tmp"
+build: platform
+    flutter build {{ flutter_platform }} --release
+ci: check build
+doctor:
+    flutter --version
+    opencode --version
+    @echo "doctor OK. Start OpenCode from the dev shell so direnv sees the Nix toolchain."
+
 {% else %}
 # The one gate. lefthook pre-push and CI run exactly `nix develop .#quiet -c just check`.
 check: {% if kind == 'web' %}gen {% endif %}typecheck lint test deadcode arch dup docs db-check agent-config

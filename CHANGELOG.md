@@ -21,6 +21,9 @@ must come with a `_migrations` entry in `copier.yml`.
   deterministic numpy example (train/eval scripts, TOML configs), ruff + pyright strict + pytest/hypothesis +
   coverage gates, pip-audit in CI, a model card, JSON-only checkpoints and an opt-in `gpu` answer
   (`none`/`cuda`/`rocm`) documented in `docs/gpu-support.md`. ADR 0008.
+- **Flutter pack** (`kind: flutter`): Dart/Flutter app with a counter example, unit and widget tests,
+  `dart format` + `flutter analyze` + `flutter test` gates, a one-time `just platform` scaffold for the
+  answered platform (`web` default or `linux`) and a CI release build. ADR 0009.
 - Removed the expired `minimumReleaseAgeExclude` for better-auth 1.7.15.
 - **`kind: rust-cli` pack**: a cargo workspace (`crates/<project_slug>`) with clap, thiserror, nextest, clippy,
   cargo-deny, cargo-audit, llvm-cov and mutants gates, a pinned-action CI workflow and ADR 0007.
