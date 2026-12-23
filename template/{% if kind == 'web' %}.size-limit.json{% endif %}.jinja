@@ -1,0 +1,15 @@
+{%- set js_limit = 300 + 60 * ((1 if with_charts else 0) + (1 if with_rich_text else 0) + (1 if with_ai else 0) + (1 if payments != 'none' else 0)) -%}
+[
+	{
+		"name": "client JavaScript (all chunks, brotli; 300 kB base + 60 kB per optional surface)",
+		"path": "dist/client/assets/*.js",
+		"limit": "{{ js_limit }} kB",
+		"brotli": true
+	},
+	{
+		"name": "client CSS (brotli)",
+		"path": "dist/client/assets/*.css",
+		"limit": "15 kB",
+		"brotli": true
+	}
+]

@@ -37,7 +37,7 @@
             browsers
             {%- endif %}
             {%- elif kind == 'rust-cli' %}
-            cargo rustc clippy rustfmt cargo-nextest cargo-deny cargo-audit cargo-llvm-cov cargo-mutants
+            cargo rustc clippy rustfmt cargo-nextest cargo-deny cargo-audit cargo-llvm-cov cargo-mutants llvmPackages_22.llvm
             rust-analyzer                                         # LSP for Rust in the editor and the agent
             shellcheck trufflehog zizmor
             {%- elif kind == 'python-ml' %}
@@ -65,6 +65,10 @@
             {%- if with_python or kind == 'python-ml' %}
             UV_PYTHON = "${pkgs.python312}/bin/python";
             UV_PYTHON_DOWNLOADS = "never";
+            {%- endif %}
+            {%- if kind == 'rust-cli' %}
+            LLVM_COV = "${pkgs.llvmPackages_22.llvm}/bin/llvm-cov";   # cargo-llvm-cov: the nix rustc ships no llvm-tools component
+            LLVM_PROFDATA = "${pkgs.llvmPackages_22.llvm}/bin/llvm-profdata";
             {%- endif %}
             {%- if kind == 'python-ml' %}
             LD_LIBRARY_PATH = "${pkgs.stdenv.cc.cc.lib}/lib";       # numpy/torch wheels need the host libstdc++

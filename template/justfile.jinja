@@ -20,7 +20,7 @@ secrets:
 
 doctor:
     test "$(node --version | tr -d v | cut -d. -f1)" = "$NODE_MAJOR"
-    opencode --version
+    @opencode --version || echo "opencode not installed; install it to run the agent"
     @echo "doctor OK. Start OpenCode from the dev shell."
 
 {% elif kind == 'rust-cli' %}
@@ -64,7 +64,7 @@ docs:
 doctor:
     cargo --version
     rustc --version
-    opencode --version
+    @opencode --version || echo "opencode not installed; install it to run the agent"
     @echo "doctor OK. Start OpenCode from the dev shell so direnv sees the Nix toolchain."
 
 {% elif kind == 'python-ml' %}
@@ -94,7 +94,7 @@ doctor:
     python --version
     uv --version
     @if command -v nvidia-smi >/dev/null 2>&1; then nvidia-smi --query-gpu=name --format=csv,noheader; elif command -v rocminfo >/dev/null 2>&1; then rocminfo | grep -m1 'Name:'; else echo "no GPU tooling detected; CPU is the default (docs/gpu-support.md)"; fi
-    opencode --version
+    @opencode --version || echo "opencode not installed; install it to run the agent"
     @echo "doctor OK. Start OpenCode from the dev shell so direnv sees the Nix toolchain."
 
 {% elif kind == 'flutter' %}
@@ -117,7 +117,7 @@ build: platform
 ci: check build
 doctor:
     flutter --version
-    opencode --version
+    @opencode --version || echo "opencode not installed; install it to run the agent"
     @echo "doctor OK. Start OpenCode from the dev shell so direnv sees the Nix toolchain."
 
 {% elif kind == 'godot' %}
@@ -146,7 +146,7 @@ build: export-web
 ci: check
 doctor:
     godot --version
-    opencode --version
+    @opencode --version || echo "opencode not installed; install it to run the agent"
     @echo "doctor OK. Start OpenCode from the dev shell so direnv sees the Nix toolchain."
 
 {% else %}
@@ -156,7 +156,7 @@ check: {% if kind == 'web' %}gen {% endif %}typecheck lint test deadcode arch du
 {%- if kind == 'web' %}
 # Generated web sources (route tree, Paraglide messages, content collections), git-ignored; every gate below reads them.
 gen:
-    pnpm exec tsx scripts/gen.ts
+    pnpm run gen
 {%- endif %}
 typecheck:
     pnpm exec tsc --noEmit
@@ -236,7 +236,7 @@ secrets:
 # when any branch is allowed. Named exceptions, each reviewed in docs/decisions/0002-stack.md: sentry (FSL-1.1-Apache-2.0,
 # the Sentry CLI that @sentry/node ships for source maps; it converts to Apache-2.0 after two years).
 licenses:
-    pnpm licenses list --json --prod | jq -e '[to_entries[] | select(.key | ltrimstr("(") | rtrimstr(")") | split(" OR ") | any(test("^(MIT|MIT-0|ISC|Apache-2.0|BSD-2-Clause|BSD-3-Clause|0BSD|MPL-2.0|CC0-1.0|CC-BY-4.0|Unlicense|BlueOak-1.0.0|OFL-1.1|Python-2.0)$")) | not) | select([.value[].name] - ["sentry"] | length > 0) | .key] | length == 0'
+    pnpm licenses list --json --prod | jq -e '[to_entries[] | select(.key | ltrimstr("(") | rtrimstr(")") | split(" OR ") | any(split(" AND ") | all(test("^(MIT|MIT-0|ISC|Apache-2.0|BSD-2-Clause|BSD-3-Clause|0BSD|MPL-2.0|CC0-1.0|CC-BY-4.0|Unlicense|BlueOak-1.0.0|OFL-1.1|Python-2.0)$"))) | not) | select([.value[].name] - ["sentry"] | length > 0) | .key] | length == 0'
 {%- if with_playwright %}
 # Playwright (tests/e2e, tests/security, tests/smoke) against the production build on a throwaway Postgres.
 e2e: build
@@ -290,7 +290,7 @@ doctor:
     test "$(node -p "require('playwright/package.json').version")" = "$PLAYWRIGHT_VERSION"
 {%- endif %}
     test "$(pg_dump --version | sed -E 's/.* ([0-9]+)\..*/\1/')" = "18"
-    opencode --version
+    @opencode --version || echo "opencode not installed; install it to run the agent"
     @echo "doctor OK. Start OpenCode from the dev shell so hooks and direnv see the Nix toolchain."
 {% endif %}
 

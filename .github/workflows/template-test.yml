@@ -156,6 +156,7 @@ jobs:
         run: |
           if [ ! -f .copier-answers.yml ]; then echo "update-path skipped"; exit 0; fi
           nix develop .#quiet -c pnpm install --no-frozen-lockfile   # the lockfile is project-owned (_skip_if_exists): after an update that touches package.json a human re-locks, so never frozen here; explicit because CI=1 would freeze the existing lockfile
+          nix develop .#quiet -c bash scripts/bootstrap-generated.sh  # regenerate gitignored artifacts after the update
           nix develop .#quiet -c just doctor
           # src/** and tests/** are project-owned (_skip_if_exists), so a release that changes their contract cannot be
           # merged by `copier update` alone. Such a release says so in the template's CHANGELOG ("Manual upgrade from

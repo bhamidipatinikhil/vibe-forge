@@ -61,8 +61,10 @@ jobs:
           echo "results=$results" >> "$GITHUB_OUTPUT"
       - name: Fail on any disagreement between runs
         working-directory: ${{ runner.temp }}/out
+        env:
+          RESULTS: ${{ steps.runs.outputs.results }}
         run: |
-          results="${{ steps.runs.outputs.results }}"
+          results="$RESULTS"
           echo "gate results:$results" >> "$GITHUB_STEP_SUMMARY"
           passes=$(printf '%s' "$results" | grep -o pass | wc -l)
           fails=$(printf '%s' "$results" | grep -o FAIL | wc -l)
