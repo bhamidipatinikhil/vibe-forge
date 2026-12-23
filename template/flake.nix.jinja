@@ -2,7 +2,7 @@
   description = "{{ project_name }} (generated from vibe-forge; see .copier-answers.yml)";
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";            # toolchain: stable branch; flake.lock bumped weekly by Renovate
-    nixpkgs-agents.url = "github:NixOS/nixpkgs/nixos-unstable";  # agent CLIs only (no `follows`, so the toolchain stays stable)
+    nixpkgs-agents.url = "github:NixOS/nixpkgs/nixos-unstable";  # extra packages only, e.g. oasdiff (no `follows`, so the toolchain stays stable)
   };
   outputs = { self, nixpkgs, nixpkgs-agents, ... }:
     let
@@ -12,31 +12,49 @@
       devShells = forAllSystems (system:
         let
           pkgs = import nixpkgs { inherit system; };
-          agents = import nixpkgs-agents { inherit system; config.allowUnfree = true; };   # claude-code is unfree
+          agents = import nixpkgs-agents { inherit system; };   # only for packages missing from the stable branch
           node = pkgs.nodejs_{{ node_major }};
           pnpm = pkgs.pnpm_11.override { nodejs-slim = node; };   # package.json "packageManager" must equal this version (just doctor asserts it); override: run pnpm on the same Node as the shell (nixpkgs warns on the deprecated `nodejs` argument)
           {%- if with_playwright %}
           browsers = pkgs.playwright-driver.browsers-chromium.override { withChromiumHeadlessShell = true; };   # Playwright 1.59 runs headless tests on the "chromium headless shell"; plain browsers-chromium omits it (nixpkgs default withChromiumHeadlessShell = false)
           {%- endif %}
           toolchain = with pkgs; [
-            {%- if with_python %}
+            {%- if with_python or kind == 'python-ml' %}
             python312 uv                                          # listed first on purpose: semgrep propagates its own python3 (3.13) onto PATH right after itself, and PATH follows list order, so python312 must precede it for `python` to match UV_PYTHON
             {%- else %}
-            python3                                               # security-guidance plugin (Claude Code projects) needs Python >= 3.10 + venv/pip on PATH; kept explicit although semgrep already propagates this same python3 (3.13); with_python supplies python312 instead
+            python3                                               # some linters (semgrep) expect `python` on PATH; with_python supplies python312 instead
             {%- endif %}
-            node pnpm git gh just jq ripgrep fd gitleaks lefthook
-            typescript-language-server                            # binary behind the typescript-lsp Claude Code plugin (Claude Code projects); harmless elsewhere
+            node git gh just jq ripgrep fd gitleaks lefthook
+            {%- if kind in ['web', 'service'] %}
+            pnpm
+            typescript-language-server                            # LSP for TypeScript in the editor and the agent
             semgrep trufflehog zizmor shellcheck                  # verify on your lock: nix eval nixpkgs#<name>.version; OSV-Scanner runs in CI only (supply-chain.yml)
             postgresql_18                                         # local + test database (tests start a throwaway cluster on 127.0.0.1); pg_dump for db/schema.sql
             dbmate squawk                                         # migrations (migrations/*.sql, db/schema.sql) and their lint (expand/contract safety)
-            sops age                                              # encrypted secrets: sops exec-env secrets/dev.enc.env '...' (see .sops.yaml)
             mailpit k6                                            # local mail catcher (just mail) and load tests (just load)
             agents.oasdiff                                        # breaking-API-change check (just api-diff); not in nixos-26.05, so it comes from the nixos-unstable input
-            agents.claude-code                                    # wrapper adds ripgrep/bubblewrap/socat, DISABLE_AUTOUPDATER=1
             {%- if with_playwright %}
             browsers
             {%- endif %}
-          ] ++ pkgs.lib.optionals pkgs.stdenv.isLinux [ pkgs.bubblewrap pkgs.socat ];
+            {%- elif kind == 'rust-cli' %}
+            cargo rustc clippy rustfmt cargo-nextest cargo-deny cargo-audit cargo-llvm-cov cargo-mutants
+            rust-analyzer                                         # LSP for Rust in the editor and the agent
+            shellcheck trufflehog zizmor
+            {%- elif kind == 'python-ml' %}
+            ruff pyright pip-audit
+            stdenv.cc.cc.lib                                     # libstdc++ for numpy/torch wheels built off-FHS
+            shellcheck trufflehog
+            {%- elif kind == 'flutter' %}
+            flutter{% if flutter_platform == 'linux' %} clang cmake ninja pkg-config gtk3{% endif %}
+            shellcheck trufflehog zizmor
+            {%- elif kind == 'godot' %}
+            godot gdtoolkit_4
+            shellcheck trufflehog zizmor
+            {%- else %}
+            shellcheck trufflehog
+            {%- endif %}
+            sops age                                              # encrypted secrets: sops exec-env secrets/dev.enc.env '...' (see .sops.yaml)
+          ];
           envVars = {
             NODE_MAJOR = "{{ node_major }}";
             {%- if with_playwright %}
@@ -44,20 +62,19 @@
             PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
             PLAYWRIGHT_VERSION = pkgs.playwright-driver.version;
             {%- endif %}
-            {%- if with_python %}
+            {%- if with_python or kind == 'python-ml' %}
             UV_PYTHON = "${pkgs.python312}/bin/python";
             UV_PYTHON_DOWNLOADS = "never";
+            {%- endif %}
+            {%- if kind == 'python-ml' %}
+            LD_LIBRARY_PATH = "${pkgs.stdenv.cc.cc.lib}/lib";       # numpy/torch wheels need the host libstdc++
             {%- endif %}
           };
           mkShell = extra: pkgs.mkShell ({ packages = toolchain; } // envVars // extra);
         in {
-          quiet = mkShell { };                                     # CI, hooks, agents: nix develop .#quiet -c just check
+          quiet = mkShell { {% if kind == 'python-ml' %}shellHook = ''unset PYTHONPATH'';{% endif %} };
           default = mkShell {
-            {%- if harness in ['claude', 'both'] %}
-            shellHook = ''echo "node $(node --version) | pnpm $(pnpm --version) | claude $(claude --version 2>/dev/null | head -1)"'';
-            {%- else %}
-            shellHook = ''echo "node $(node --version) | pnpm $(pnpm --version) | opencode $(opencode --version 2>/dev/null | head -1)"'';
-            {%- endif %}
+            shellHook = ''{% if kind == 'python-ml' %}unset PYTHONPATH; {% endif %}echo "node $(node --version){% if kind in ['web', 'service'] %} | pnpm $(pnpm --version){% endif %} | opencode $(opencode --version 2>/dev/null | head -1)"'';
           };
         });
     };

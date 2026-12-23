@@ -1,0 +1,13 @@
+# Answer set for the template's own tests: the process-only workspace kind (any stack, no app).
+# Usage: nix run github:NixOS/nixpkgs/nixos-26.05#copier -- copy --trust --defaults --vcs-ref HEAD --data-file tests/answers/workspace.yml . out
+project_name: Gate Test Workspace
+project_slug: gate-test-workspace
+github_owner: example-org
+npm_scope: ""
+kind: workspace
+node_major: 26
+with_playwright: false
+with_python: false
+with_devcontainer: false
+payments: none
+with_ai: false

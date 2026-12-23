@@ -17,11 +17,13 @@ log=""
 [[ -z "$base" ]] || log=$(git log --format=%B "$base"..HEAD)
 # Here-strings, not `echo | grep -q`: grep -q closes the pipe on the first match and, under pipefail, the SIGPIPE
 # on a long file list would turn the check into a silent pass. (`grep -v` below reads its whole input, so that pipe is safe.)
-# Test files under src/ change no behaviour, so they need no docs; otherwise every red step of TDD would trip the Stop hook.
-src_changed=$(grep -E '^src/' <<<"$files" | grep -vE '\.(test|spec)\.ts$' || true)
+# Test files under the source root change no behaviour, so they need no docs; otherwise every red step of TDD would
+# trip the gate. SRC_ROOT lets a pack point this at its own tree (crates/ for Rust, lib/ for Flutter).
+src_root="${SRC_ROOT:-src}"
+src_changed=$(grep -E "^${src_root}/" <<<"$files" | grep -vE '(\.(test|spec)\.ts$|/tests/)' || true)
 if [[ -n "$src_changed" ]] && ! grep -qE '^(docs/|README\.md|CHANGELOG\.md|\.changeset/)' <<<"$files" \
    && ! grep -q '#no-docs' <<<"$log"; then
-  echo "src/ changed without docs/README/CHANGELOG; update them or add '#no-docs <reason>' to the commit body" >&2; exit 1
+  echo "${src_root}/ changed without docs/README/CHANGELOG; update them or add '#no-docs <reason>' to the commit body" >&2; exit 1
 fi
 # .dependency-cruiser.cjs is the executable form of the architecture ADR: changing it needs a new ADR in the same change.
 if grep -qE '^\.dependency-cruiser\.cjs$' <<<"$files" && ! grep -qE '^docs/decisions/[0-9]{4}-' <<<"$files"; then

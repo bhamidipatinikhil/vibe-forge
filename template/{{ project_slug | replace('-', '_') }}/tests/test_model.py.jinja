@@ -1,0 +1,46 @@
+"""Behaviour of the example model."""
+
+from __future__ import annotations
+
+import numpy as np
+import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
+from hypothesis.extra import numpy as npst
+from numpy.typing import NDArray
+
+from {{ project_slug | replace('-', '_') }}.data import make_dataset
+from {{ project_slug | replace('-', '_') }}.model import LogisticRegression
+
+FEATURES = npst.arrays(
+    np.float64,
+    (5, 2),
+    elements=st.floats(-100, 100, allow_nan=False, allow_infinity=False),
+)
+
+
+def test_fit_learns_separable_data() -> None:
+    features, labels = make_dataset(400, seed=7)
+    model = LogisticRegression(seed=7).fit(features, labels)
+    assert model.accuracy(features, labels) > 0.8
+
+
+@given(FEATURES)
+@settings(max_examples=25)
+def test_probabilities_are_bounded(features: NDArray[np.float64]) -> None:
+    model = LogisticRegression(seed=2).fit(*make_dataset(50, seed=1))
+    probabilities = model.predict_proba(features)
+    assert probabilities.shape == (5,)
+    assert np.all((probabilities >= 0) & (probabilities <= 1))
+
+
+def test_state_round_trip() -> None:
+    features, labels = make_dataset(100, seed=3)
+    model = LogisticRegression(seed=3).fit(features, labels)
+    restored = LogisticRegression.from_dict(model.to_dict())
+    np.testing.assert_array_equal(model.predict(features), restored.predict(features))
+
+
+def test_mismatched_rows_rejected() -> None:
+    with pytest.raises(ValueError, match="same number of rows"):
+        LogisticRegression().fit(np.zeros((2, 2)), np.zeros(3, dtype=np.int64))

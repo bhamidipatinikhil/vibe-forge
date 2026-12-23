@@ -1,0 +1,18 @@
+; Engine configuration file.
+; Edit through the Godot editor where possible; docs-drift expects the docs to move with this file.
+config_version=5
+
+[application]
+
+config/name="{{ project_name }}"
+run/main_scene="res://scenes/main.tscn"
+config/features=PackedStringArray("4.6", "{% if godot_renderer == 'gl_compatibility' %}GL Compatibility{% elif godot_renderer == 'mobile' %}Mobile{% else %}Forward Plus{% endif %}")
+
+[display]
+
+window/size/viewport_width=1152
+window/size/viewport_height=648
+
+[rendering]
+
+renderer/rendering_method="{% if godot_renderer == 'gl_compatibility' %}gl_compatibility{% elif godot_renderer == 'mobile' %}mobile{% else %}forward_plus{% endif %}"

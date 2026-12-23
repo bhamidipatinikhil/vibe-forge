@@ -4,6 +4,33 @@ Versions follow PEP 440 and are git tags prefixed with `v` (Copier sorts templat
 Generated projects move between versions with `copier update`; entries that rename or remove template files
 must come with a `_migrations` entry in `copier.yml`.
 
+## Unreleased
+
+- **OpenCode is the only harness.** The `harness` question and the Claude Code adapter (`.claude/`, `CLAUDE.md`, its
+  hooks, settings, rules, skills and reviewer agent) are removed. The OpenCode adapter now lives in `.opencode/`
+  (the `/check` command, the reviewer subagent, both skills) with `opencode.jsonc` as the single permission source
+  (V2 `permissions` array). Agent rules moved to `docs/agent-rules/` and are indexed from `AGENTS.md`. A
+  `_migrations` entry backs up an existing `.claude/` and `CLAUDE.md` to `*.bak` on update. ADR 0005 records the
+  trade-offs (no Stop hook, no dynamic pre-install registry check).
+- **Beads mirror fixed**: `just sync-tasks --bd` now creates issues with real titles, descriptions and external
+  refs, deduplicates against all existing issues (closed included), and reports failures instead of swallowing
+  them; `just ready` shows the unblocked queue.
+- **Update path**: `template-test.yml` fails when no previous `v*` tag exists instead of silently skipping the
+  update check.
+- **Python ML pack** (`kind: python-ml`): a flat package with colocated tests, uv-managed environment, a
+  deterministic numpy example (train/eval scripts, TOML configs), ruff + pyright strict + pytest/hypothesis +
+  coverage gates, pip-audit in CI, a model card, JSON-only checkpoints and an opt-in `gpu` answer
+  (`none`/`cuda`/`rocm`) documented in `docs/gpu-support.md`. ADR 0008.
+- **Flutter pack** (`kind: flutter`): Dart/Flutter app with a counter example, unit and widget tests,
+  `dart format` + `flutter analyze` + `flutter test` gates, a one-time `just platform` scaffold for the
+  answered platform (`web` default or `linux`) and a CI release build. ADR 0009.
+- **Godot pack** (`kind: godot`): a Godot 4 project with a data-owned scene, logic in a testable script, a
+  minimal headless test runner, gdlint/gdformat, import + scene-boot gates, a committed web export preset,
+  and a documented export-template gap (nixpkgs ships no templates). ADR 0010.
+- Removed the expired `minimumReleaseAgeExclude` for better-auth 1.7.15.
+- **`kind: rust-cli` pack**: a cargo workspace (`crates/<project_slug>`) with clap, thiserror, nextest, clippy,
+  cargo-deny, cargo-audit, llvm-cov and mutants gates, a pinned-action CI workflow and ADR 0007.
+
 ## 0.1.0 (2026-11-12)
 
 First release of vibe-forge: the enforced substrate of vibe-template (approach-2) combined with the knowledge

@@ -63,8 +63,8 @@ function resendMailer(apiKey: string, from: string): Mailer {
 /** Address part of `Name <address>` (or the whole string when there is no name). */
 function address(sender: string): { Email: string; Name?: string } {
 	const match = /^(?<name>[^<]*)<(?<email>[^>]+)>$/.exec(sender.trim());
-	const email = match?.groups?.["email"];
-	const name = match?.groups?.["name"]?.trim();
+	const { email, name: rawName } = match?.groups ?? {};
+	const name = rawName?.trim();
 	if (email === undefined) {
 		return { Email: sender.trim() };
 	}

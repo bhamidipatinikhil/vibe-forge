@@ -1,7 +1,6 @@
 // scripts/lib/ephemeral-pg.ts — a throwaway Postgres cluster from the Nix shell's postgresql_18 (initdb + pg_ctl).
-// TCP on 127.0.0.1 with a free port and no unix socket (`-k ''`): that works inside the Claude Code sandbox (private
-// network namespace, unix sockets blocked by seccomp) and in project paths with spaces, which socket paths do not
-// allow. fsync and friends are off: the data is disposable.
+// TCP on 127.0.0.1 with a free port and no unix socket (`-k ''`): that works in project paths with spaces, which
+// socket paths do not allow. fsync and friends are off: the data is disposable.
 import { execFile, execFileSync } from "node:child_process";
 import { existsSync, rmSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";

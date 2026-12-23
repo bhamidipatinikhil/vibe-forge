@@ -1,0 +1,23 @@
+# .github/workflows/rust-check.yml
+# The required-check workflow for kind=rust-cli: the identical gate (just ci) inside the identical Nix shell as local.
+# Every action is pinned to a full commit SHA.
+name: ci
+on:
+  pull_request:
+  merge_group:                      # required: without it the merge queue never receives a status
+  push: { branches: [main] }
+permissions: {}
+concurrency: { group: "${{ github.workflow }}-${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    permissions: { contents: read, id-token: write }   # id-token for FlakeHub Cache
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: DeterminateSystems/determinate-nix-action@92957199488000b908fdad19f63711000965d8f3 # v3.24.1
+      - uses: DeterminateSystems/flakehub-cache-action@3ac6f3c19fc52eeb1408fd434bd1b4ed4266bf25 # v3.24.1
+      - run: nix flake check
+      - run: nix develop .#quiet -c just doctor
+      - run: nix develop .#quiet -c just ci
+        env: { CI: "1" }

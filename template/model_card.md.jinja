@@ -1,0 +1,26 @@
+# Model card: {{ project_name }}
+
+## Intended use
+
+Template smoke model for the vibe-forge Python ML pack. It is an example, not a
+production model.
+
+## Training data
+
+Synthetic two-class data from `{{ project_slug | replace('-', '_') }}.data.make_dataset`; no personal
+data is used or required.
+
+## Metrics
+
+Held-out accuracy, checked against `min_accuracy` in `configs/tiny.toml` by
+`just smoke`. Update this card when the model or data changes.
+
+## Limitations
+
+- Two features and a linear decision boundary.
+- Not evaluated for fairness, robustness or calibration.
+- GPU use is opt-in and never part of CI (see `docs/gpu-support.md`).
+
+## Provenance
+
+Generated from the vibe-forge template; checkpoint state is JSON, never pickle.

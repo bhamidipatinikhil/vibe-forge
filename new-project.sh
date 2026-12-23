@@ -132,21 +132,21 @@ fi
 nix run github:NixOS/nixpkgs/nixos-26.05#copier -- copy --trust --vcs-ref "$ref" "$TEMPLATE" "$dir" "$@"
 cd "$dir"
 git init -q -b main && git add -A                              # staged before the first `nix develop`: the flake fetcher then copies only tracked files
-nix develop .#quiet -c pnpm install --no-frozen-lockfile       # first install: pnpm-lock.yaml and flake.lock are shipped, locked against the default answers; other answers (kind=service, options, node_major=24) re-lock here. The flag is explicit because pnpm freezes an existing lockfile whenever CI is set
-nix develop .#quiet -c bash scripts/bootstrap-generated.sh      # openapi.json and .env.example follow from the project's own routes and env schemas (both are --checked by just check)
-git add -A && git -c commit.gpgsign=false commit -qm "chore: scaffold from vibe-forge"   # one commit: scaffold, lock files, generated artifacts
-direnv allow                                                   # nix-direnv caches the shell and registers a GC root
-nix develop .#quiet -c pnpm install --frozen-lockfile           # from here on every install is frozen; this one proves the committed lockfile matches package.json
+kind="$(sed -n 's/^kind: *//p' .copier-answers.yml 2>/dev/null || echo web)"
+if [ "$kind" = "workspace" ] || [ "$kind" = "rust-cli" ] || [ "$kind" = "python-ml" ] || [ "$kind" = "flutter" ] || [ "$kind" = "godot" ]; then
+  # Process-only kinds (workspace, rust-cli) have no pnpm manifest: no install and no generated TS artifacts.
+  git -c commit.gpgsign=false commit -qm "chore: scaffold from vibe-forge"
+  direnv allow
+else
+  nix develop .#quiet -c pnpm install --no-frozen-lockfile       # first install: pnpm-lock.yaml and flake.lock are shipped, locked against the default answers; other answers (kind=service, options, node_major=24) re-lock here. The flag is explicit because pnpm freezes an existing lockfile whenever CI is set
+  nix develop .#quiet -c bash scripts/bootstrap-generated.sh      # openapi.json and .env.example follow from the project's own routes and env schemas (both are --checked by just check)
+  git add -A && git -c commit.gpgsign=false commit -qm "chore: scaffold from vibe-forge"   # one commit: scaffold, lock files, generated artifacts
+  direnv allow                                                   # nix-direnv caches the shell and registers a GC root
+  nix develop .#quiet -c pnpm install --frozen-lockfile           # from here on every install is frozen; this one proves the committed lockfile matches package.json
+fi
 nix develop .#quiet -c lefthook install                         # hooks only after a successful install
 nix develop .#quiet -c just doctor                              # version agreement: pnpm/node/playwright/agent CLI
 nix develop .#quiet -c just check                               # the generated project must be green before you type a prompt
 # Two commands, not `cd x && <agent>`: bash's direnv hook loads the project's shell only at the next prompt.
-# The hint names the agent(s) this project actually renders (the harness answer), so it is right for
-# opencode-only and both as well.
-harness="$(sed -n 's/^harness: *//p' .copier-answers.yml 2>/dev/null || echo both)"
-case "$harness" in
-  claude)   hint="then run claude there   (open /sandbox once and confirm the Dependencies tab is green)" ;;
-  opencode) hint="then run opencode there (start it from the dev shell so direnv sees the Nix toolchain)" ;;
-  *)        hint="then run claude — or opencode — there   (open /sandbox once in Claude Code; confirm the Dependencies tab is green)" ;;
-esac
+hint="then run opencode there (start it from the dev shell so direnv sees the Nix toolchain)"
 printf 'ready: cd %q, %s\n' "$dir" "$hint"

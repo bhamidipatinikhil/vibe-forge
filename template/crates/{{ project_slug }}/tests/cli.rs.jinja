@@ -1,0 +1,35 @@
+//! Process-boundary tests: the built binary, not the library functions.
+
+use assert_cmd::Command;
+use predicates::prelude::*;
+
+fn cmd() -> Command {
+    Command::new(env!("CARGO_BIN_EXE_{{ project_slug }}"))
+}
+
+#[test]
+fn prints_a_greeting() {
+    cmd()
+        .arg("Ferris")
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("Hello, Ferris!"));
+}
+
+#[test]
+fn rejects_a_blank_name() {
+    cmd()
+        .arg("   ")
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains("invalid input"));
+}
+
+#[test]
+fn help_documents_the_argument() {
+    cmd()
+        .arg("--help")
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("Name to greet"));
+}

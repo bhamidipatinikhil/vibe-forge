@@ -1,12 +1,11 @@
 {
 	"$schema": "https://unpkg.com/knip@6/schema.json",
-{%- if harness == 'opencode' and kind == 'service' %}
+{%- if kind == 'service' %}
 	"entry": ["src/{index,instrumentation}.ts!", "scripts/**/*.{ts,mjs}"],
 {%- else %}
 	"entry": [
 		"src/{index,instrumentation}.ts!",
-		"scripts/**/*.{ts,mjs}"{% if harness in ['claude', 'both'] %},
-		".claude/hooks/tests/**/*.test.ts"{% endif %}{% if kind == 'web' %},
+		"scripts/**/*.{ts,mjs}"{% if kind == 'web' %},
 		"src/ui/{router,client}.tsx!",
 		"src/ui/server.ts!",
 		"src/ui/routes/**/*.tsx!",

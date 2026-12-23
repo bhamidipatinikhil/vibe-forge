@@ -11,9 +11,107 @@ _answers_file: .copier-answers.yml
 # the answers change package.json) and belong to the project from then on: Renovate and humans change them, an
 # update never does. The generated-and-checked files (.env.example, openapi.json, db/schema.sql) follow the
 # project's own code, so an update must not reset them to the template's copy either.
-_skip_if_exists: [README.md, "docs/decisions/*.md", "src/**", "tests/**", "migrations/**", "content/**",
-                  "messages/**", "project.inlang/settings.json", "flags/flags.json", "db/schema.sql",
-                  .env.example, openapi.json, pnpm-lock.yaml, flake.lock]
+_skip_if_exists: [README.md, "docs/decisions/*.md", "/src/**", "/tests/**", "/migrations/**", "/content/**",
+                  "/messages/**", "project.inlang/settings.json", "flags/flags.json", "db/schema.sql",
+                  .env.example, openapi.json, pnpm-lock.yaml, flake.lock, "crates/**", Cargo.toml, Cargo.lock, deny.toml, "pyproject.toml", "uv.lock", "{{ project_slug | replace('-', '_') }}/**", "pubspec.yaml", "pubspec.lock", "lib/**", "test/**", "project.godot", "export_presets.cfg", "scenes/**", "scripts/tests/**", "scripts/counter.gd", "scripts/main.gd"]
+# Process kinds (workspace, rust-cli, ...) are the substrate only: no web app, database, auth or pnpm manifest.
+# Copier renders _exclude with Jinja and splits the result on line breaks, so one block lists every app-only path.
+_exclude:
+  - |
+    {% if kind not in ['web', 'service'] %}/src
+    /tests
+    /migrations
+    db
+    flags
+    package.json
+    pnpm-lock.yaml
+    pnpm-workspace.yaml
+    tsconfig.json
+    tsconfig.build.json
+    biome.json
+    eslint.config.js
+    knip.json
+    .jscpd.json
+    .dependency-cruiser.cjs
+    stryker.config.json
+    stryker.domain.config.json
+    typedoc.json
+    vitest.config.ts
+    vitest.unit.config.ts
+    playwright.config.ts
+    {% if kind == 'web' %}vite.config.ts
+    vitest.browser.config.ts
+    components.json
+    content-collections.ts
+    lighthouserc.json
+    .size-limit.json
+    project.inlang
+    messages
+    content
+    public{% endif %}
+    Dockerfile
+    .dockerignore
+    .squawk.toml
+    .zap
+    sgconfig.yml
+    rules
+    rule-tests
+    commitlint.config.js
+    .changeset
+    scripts/db.ts
+    scripts/with-pg.ts
+    scripts/gen.ts
+    scripts/emit-openapi.ts
+    scripts/env-example.ts
+    scripts/bootstrap-generated.sh
+    scripts/dev.ts
+    scripts/lib
+    docs/services.md
+    docs/runbooks
+    docs/decisions/0002-stack.md
+    docs/decisions/0003-feature-modules.md
+    .github/workflows/secpass.yml
+    .github/workflows/supply-chain.yml
+    .github/workflows/deploy.yml
+    .github/workflows/migrations.yml
+    .github/workflows/ci.yml{% else %}.nonexistent-sentinel{% endif %}
+  - |
+    {% if kind != 'workspace' %}.github/workflows/workspace-check.yml{% else %}.nonexistent-sentinel{% endif %}
+  - |
+    {% if kind != 'rust-cli' %}Cargo.toml
+    Cargo.lock
+    deny.toml
+    crates{% else %}.nonexistent-sentinel{% endif %}
+  - |
+    {% if kind != 'python-ml' %}{{ project_slug | replace('-', '_') }}
+    pyproject.toml
+    uv.lock
+    /configs
+    /data
+    /models
+    /notebooks
+    model_card.md
+    docs/gpu-support.md
+    scripts/train.py
+    scripts/eval.py
+    .github/workflows/python-check.yml{% else %}.nonexistent-sentinel{% endif %}
+  - |
+    {% if kind != 'godot' %}project.godot
+    export_presets.cfg
+    scenes
+    scripts/counter.gd
+    scripts/main.gd
+    scripts/tests
+    .github/workflows/godot-check.yml
+    docs/decisions/0010-godot.md{% else %}.nonexistent-sentinel{% endif %}
+  - |
+    {% if kind != 'flutter' %}pubspec.yaml
+    pubspec.lock
+    /lib
+    /test
+    analysis_options.yaml
+    .github/workflows/flutter-check.yml
+    docs/decisions/0009-flutter.md{% else %}.nonexistent-sentinel{% endif %}
 # Entries run during `copier update` when the project crosses the version: add one when a file is renamed/removed,
 # or when a release needs a hand merge of project-owned files (then CHANGELOG.md says "Manual upgrade from <tag>").
 # Projects follow the template's main branch (new-project.sh and template-update.yml pass --vcs-ref main), and a
@@ -22,14 +120,37 @@ _skip_if_exists: [README.md, "docs/decisions/*.md", "src/**", "tests/**", "migra
 # clone at update time: usually a commit after a tag (v0.1.0-1-gc17a61b), sometimes a tag itself (v0.1.0, a project
 # made while main was exactly on it) or a pre-release tag (v0.2.0rc1). The first and last are pre-releases in PEP 440
 # (_version_pep440_from: 0.1.0.post1.dev0+c17a61b, 0.2.0rc1), and may already carry part of the next version.
-_migrations: []
+_migrations:
+  # 0.2.0: the Claude Code adapter was removed (OpenCode is the only harness). Keep a user's local copy.
+  - version: 0.2.0
+    when: '{{ _stage == "before" }}'
+    command: |
+      if [ -d .claude ] && [ ! -d .claude.bak ]; then cp -R .claude .claude.bak; fi
+      if [ -f CLAUDE.md ] && [ ! -f CLAUDE.md.bak ]; then cp CLAUDE.md CLAUDE.md.bak; fi
+      true
 # Printed by `copier copy`, i.e. also when new-project.sh is driving it; the message covers both cases.
 _message_after_copy: |
   Rendered {{ project_name }} into {{ _copier_conf.dst_path }}.
+  {% if kind == 'workspace' -%}
+  A workspace has no app: new-project.sh commits the scaffold, installs the hooks, and runs just doctor and just check.
+  {% elif kind == 'rust-cli' -%}
+  A Rust CLI has no pnpm step: new-project.sh commits the scaffold, installs the hooks, and runs just doctor and just check.
+  The first `cargo build` writes Cargo.lock: commit it.
+  {% elif kind == 'python-ml' -%}
+  A Python ML project has no pnpm step: new-project.sh commits the scaffold, installs the hooks, and runs just doctor and just check.
+  The first `uv sync` writes uv.lock: commit it.
+  {% elif kind == 'godot' -%}
+  A Godot project has no pnpm step: new-project.sh commits the scaffold, installs the hooks, and runs just doctor and just check.
+  Open the project once in the editor to install export templates before `just export-web`.
+  {% elif kind == 'flutter' -%}
+  A Flutter project has no pnpm step: new-project.sh commits the scaffold, installs the hooks, and runs just doctor and just check.
+  Run `just platform` once and commit the generated directory; the first `flutter pub get` writes pubspec.lock.
+  {% else -%}
   new-project.sh now continues on its own: git init, first pnpm install --no-frozen-lockfile (the shipped
   pnpm-lock.yaml matches the default answers and is re-locked for others), bash scripts/bootstrap-generated.sh
   (openapi.json, .env.example), the scaffold commit, direnv allow, pnpm install --frozen-lockfile,
   lefthook install, just doctor, just check.
+  {% endif -%}
   If you ran copier directly, do those steps yourself (see the template's README.md) before the first prompt.
 
 project_name:
@@ -56,28 +177,51 @@ npm_scope:
 kind:
   type: str
   default: web
-  help: "Project kind: web (TanStack Start inside Hono; the default) or service (Hono API only). library is planned."
+  help: "Project kind: web, service, workspace (process only, any stack), rust-cli, python-ml, flutter, godot, or a planned stack."
   choices:
     "web = TanStack Start (React 19 SSR) inside Hono, plus Postgres, auth, jobs, email and flags": web
     "service = Hono + Zod OpenAPI API on @hono/node-server, plus Postgres, auth, jobs, email and flags": service
+    "workspace = process substrate only (agent workflow, plans, gates, docs); bring any stack": workspace
+    "rust-cli = Rust CLI (clap, cargo workspace) with fmt, clippy, nextest, cargo-deny and cargo-audit gates": rust-cli
+    "python-ml = Python ML (uv, numpy example, deterministic training) with ruff, pyright, pytest+hypothesis and pip-audit gates": python-ml
+    "flutter = Flutter app (Dart) with dart format, flutter analyze, flutter test and a release build": flutter
+    "godot = Godot 4 game (GDScript) with headless import, gdlint, tests and a scene-boot smoke": godot
     "library = tsup + typedoc (planned, not implemented in this version)":
       value: library
-      validator: "not implemented in this version; choose web or service"
-  validator: "{% if kind not in ['web', 'service'] %}kind={{ kind }} is not implemented in this version (planned); choose web or service{% endif %}"
+      validator: "not implemented in this version; choose web, service, workspace, rust-cli, python-ml, flutter or godot"
+  validator: "{% if kind not in ['web', 'service', 'workspace', 'rust-cli', 'python-ml', 'flutter', 'godot'] %}kind={{ kind }} is not implemented in this version (planned); choose web, service, workspace, rust-cli, python-ml, flutter or godot{% endif %}"
 node_major:
   type: int
   choices: [26, 24]
   default: 26
-  help: "26 = Active LTS since 2026-10-28; 24 = Maintenance LTS"
+  help: "26 = Active LTS since 2026-10-28; 24 = Maintenance LTS (core agent scripts run on Node in every kind)"
+godot_renderer:
+  type: str
+  default: gl_compatibility
+  help: "godot only: gl_compatibility (default; required for the web export), forward_plus (desktop), or mobile"
+  choices: [gl_compatibility, forward_plus, mobile]
+  when: "{{ kind == 'godot' }}"
 with_playwright:
   type: bool
-  default: true
+  default: "{{ kind in ['web', 'service'] }}"
   help: "Playwright + axe e2e/security/smoke specs and the Nix-provided Chromium (playwright-driver); kind=web requires it"
-  validator: "{% if kind == 'web' and not with_playwright %}kind=web needs the Nix Chromium (Vitest browser mode, e2e, Lighthouse CI); answer yes{% endif %}"
+  validator: "{% if kind == 'web' and not with_playwright %}kind=web needs the Nix Chromium (Vitest browser mode, e2e, Lighthouse CI); answer yes{% endif %}{% if kind not in ['web', 'service'] and with_playwright %}kind={{ kind }} has no browser tests; answer no{% endif %}"
 with_python:
   type: bool
   default: false
   help: "python312 + uv with UV_PYTHON pinned to the Nix interpreter"
+gpu:
+  type: str
+  default: none
+  help: "python-ml only: none (CPU, the default), cuda or rocm (optional torch extra; see docs/gpu-support.md)"
+  choices: [none, cuda, rocm]
+  when: "{{ kind == 'python-ml' }}"
+flutter_platform:
+  type: str
+  default: web
+  help: "flutter only: platform scaffolded by `just platform` (web needs nothing extra; linux adds GTK dev libs in the flake)"
+  choices: [web, linux]
+  when: "{{ kind == 'flutter' }}"
 # Declared (the report's question set) but not implemented: no .devcontainer/ is generated yet, so `true` is
 # rejected instead of silently doing nothing. Drop the validator when the feature ships.
 with_devcontainer:
@@ -91,10 +235,12 @@ payments:
   default: none
   help: "Payments: none, razorpay (Razorpay SDK + signature-verified webhook) or polar (Polar SDK + Standard Webhooks)"
   choices: [none, razorpay, polar]
+  validator: "{% if kind == 'workspace' and payments != 'none' %}kind=workspace has no app to wire payments into; answer none{% endif %}"
 with_ai:
   type: bool
   default: false
   help: "@anthropic-ai/sdk client and an authenticated POST /api/v1/ai/summarize route"
+  validator: "{% if kind == 'workspace' and with_ai %}kind=workspace has no app routes; answer no{% endif %}"
 with_charts:
   type: bool
   default: false
@@ -105,10 +251,4 @@ with_rich_text:
   default: false
   when: "{{ kind == 'web' }}"
   help: "@tiptap/* rich-text editor with an /editor example page"
-# Agent harness adapters: claude = Claude Code (.claude/ + CLAUDE.md), opencode = OpenCode V2 (.opencode/ +
-# opencode.jsonc), both = render both adapters (they coexist; AGENTS.md is the shared, harness-neutral brief).
-harness:
-  type: str
-  default: both
-  choices: [claude, opencode, both]
-  help: "Agent harness adapter(s) to render"
+

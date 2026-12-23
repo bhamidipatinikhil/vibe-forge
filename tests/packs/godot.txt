@@ -1,0 +1,10 @@
+# Paths the godot pack owns in a render diff against kind=workspace.
+# Everything else it changes must be a core extension point (tests/packs/core-extension-points.txt).
+project.godot
+export_presets.cfg
+scenes/*
+scripts/counter.gd
+scripts/main.gd
+scripts/tests/*
+.github/workflows/godot-check.yml
+docs/decisions/0010-godot.md

@@ -30,7 +30,35 @@ secrets/*.dec.env
 .scratch/
 
 # Agent-local state
-.claude/worktrees/
-.claude/settings.local.json
+.claude.bak/
+CLAUDE.md.bak
 
 .DS_Store
+
+# Rust build output
+target/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+htmlcov/
+*.egg-info/
+data/*
+!data/.gitkeep
+models/*
+!models/.gitkeep
+
+# Flutter
+.dart_tool/
+build/
+coverage/
+.flutter-plugins
+.flutter-plugins-dependencies
+
+# Godot cache (uid files and project.godot are committed)
+.godot/

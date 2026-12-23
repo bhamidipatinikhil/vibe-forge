@@ -56,7 +56,7 @@ jobs:
         run: |
           nix develop .#quiet -c bash scripts/agent-run.sh --max-budget-usd 5 \
             "Implement private notes: a notes table (id, user_id, body, created_at), GET/POST /api/v1/notes and
-            DELETE /api/v1/notes/{id} scoped to the signed-in user, a /notes page. Follow .claude/rules/modules.md
+            DELETE /api/v1/notes/{id} scoped to the signed-in user, a /notes page. Follow docs/agent-rules/modules.md
             (a module in src/modules/notes). Acceptance: an e2e test signs up, adds and deletes a note; the
             access matrix covers every new route. Run just check and paste its last lines as evidence."
       - name: The gate must be green after the agent's run

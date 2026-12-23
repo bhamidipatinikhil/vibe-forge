@@ -1,0 +1,138 @@
+// OpenCode V2 adapter: the permission posture for this project. Rules are ordered and the LAST match wins
+// (see https://opencode.ai/docs/permissions). Gates stay harness-independent: run `just check` (see AGENTS.md).
+{
+	"$schema": "https://opencode.ai/config.json",
+	"permissions": [
+		// Baseline: allowed unless a later rule narrows it.
+		{ "action": "*", "resource": "*", "effect": "allow" },
+
+		// Reads: secrets are denied; the example file stays readable.
+		{ "action": "read", "resource": "*.env", "effect": "deny" },
+		{ "action": "read", "resource": "*.env.*", "effect": "deny" },
+		{ "action": "read", "resource": "*.env.example", "effect": "allow" },
+		{ "action": "read", "resource": "secrets/*", "effect": "deny" },
+		{ "action": "read", "resource": "*.pem", "effect": "deny" },
+		{ "action": "read", "resource": "*.key", "effect": "deny" },
+		{ "action": "read", "resource": "$HOME/.ssh/*", "effect": "deny" },
+		{ "action": "read", "resource": "$HOME/.aws/*", "effect": "deny" },
+		{ "action": "read", "resource": "$HOME/.config/sops/*", "effect": "deny" },
+		{ "action": "read", "resource": "$HOME/.config/gh/*", "effect": "deny" },
+		{ "action": "read", "resource": "$HOME/.npmrc", "effect": "deny" },
+		{ "action": "read", "resource": "$HOME/.netrc", "effect": "deny" },
+
+		// Edits: secrets, lockfiles, CI and the agent's own policy are off limits; build config asks.
+		{ "action": "edit", "resource": "*.env", "effect": "deny" },
+		{ "action": "edit", "resource": "*.env.*", "effect": "deny" },
+		{ "action": "edit", "resource": "*.env.example", "effect": "allow" },
+		{ "action": "edit", "resource": "secrets/*", "effect": "deny" },
+		{ "action": "edit", "resource": "flake.lock", "effect": "deny" },
+		{ "action": "edit", "resource": "pnpm-lock.yaml", "effect": "deny" },
+		{ "action": "edit", "resource": ".copier-answers.yml", "effect": "deny" },
+		{ "action": "edit", "resource": "lefthook.yml", "effect": "deny" },
+		{ "action": "edit", "resource": ".github/workflows/*", "effect": "deny" },
+		{ "action": "edit", "resource": "opencode.jsonc", "effect": "deny" },
+		{ "action": "edit", "resource": ".opencode/*", "effect": "deny" },
+		{ "action": "edit", "resource": "package.json", "effect": "ask" },
+		{ "action": "edit", "resource": "pnpm-workspace.yaml", "effect": "ask" },
+		{ "action": "edit", "resource": "justfile", "effect": "ask" },
+		{ "action": "edit", "resource": "flake.nix", "effect": "ask" },
+		{ "action": "edit", "resource": ".envrc", "effect": "ask" },
+		{ "action": "edit", "resource": "scripts/*", "effect": "ask" },
+		{ "action": "edit", "resource": "migrations/*", "effect": "ask" },
+		{ "action": "edit", "resource": "db/schema.sql", "effect": "ask" },
+		{ "action": "edit", "resource": "flags/*", "effect": "ask" },
+		{ "action": "edit", "resource": "rules/*", "effect": "ask" },
+		{
+			"action": "edit",
+			"resource": "*.config.{js,ts,mjs,cjs,json}",
+			"effect": "ask"
+		},
+		{ "action": "edit", "resource": "tsconfig*.json", "effect": "ask" },
+		{
+			"action": "edit",
+			"resource": ".dependency-cruiser.cjs",
+			"effect": "ask"
+		},
+		{ "action": "edit", "resource": "Dockerfile", "effect": "ask" },
+
+		// Shell: installs, pushes and destructive commands ask; forced destruction and raw downloads are denied.
+		{ "action": "shell", "resource": "git push *", "effect": "ask" },
+		{ "action": "shell", "resource": "git reset *", "effect": "ask" },
+		{ "action": "shell", "resource": "git clean *", "effect": "ask" },
+		{ "action": "shell", "resource": "rm -rf *", "effect": "ask" },
+		{ "action": "shell", "resource": "pnpm add *", "effect": "ask" },
+		{ "action": "shell", "resource": "pnpm install *", "effect": "ask" },
+		{ "action": "shell", "resource": "pnpm update *", "effect": "ask" },
+		{ "action": "shell", "resource": "pnpm dlx *", "effect": "ask" },
+		{ "action": "shell", "resource": "npx *", "effect": "ask" },
+		{ "action": "shell", "resource": "npm install *", "effect": "ask" },
+		{ "action": "shell", "resource": "uv add *", "effect": "ask" },
+		{ "action": "shell", "resource": "pip install *", "effect": "ask" },
+		{ "action": "shell", "resource": "dbmate *", "effect": "ask" },
+		{ "action": "shell", "resource": "psql *", "effect": "ask" },
+		{ "action": "shell", "resource": "nix flake update *", "effect": "ask" },
+		{ "action": "shell", "resource": "cargo add *", "effect": "ask" },
+		{ "action": "shell", "resource": "cargo install *", "effect": "ask" },
+		{ "action": "shell", "resource": "cargo publish *", "effect": "ask" },
+		{ "action": "shell", "resource": "sudo *", "effect": "deny" },
+		{ "action": "shell", "resource": "curl *", "effect": "deny" },
+		{ "action": "shell", "resource": "wget *", "effect": "deny" },
+		{ "action": "shell", "resource": "git push --force *", "effect": "deny" },
+		{ "action": "shell", "resource": "git push -f *", "effect": "deny" },
+		{ "action": "shell", "resource": "git reset --hard *", "effect": "deny" },
+		{ "action": "shell", "resource": "git clean -fd*", "effect": "deny" },
+
+		// Outside the project: ask, except the package caches installs need.
+		{ "action": "external_directory", "resource": "*", "effect": "ask" },
+		{
+			"action": "external_directory",
+			"resource": "$HOME/.cache/pnpm/*",
+			"effect": "allow"
+		},
+		{
+			"action": "external_directory",
+			"resource": "$HOME/.local/share/pnpm/*",
+			"effect": "allow"
+		},
+		{
+			"action": "external_directory",
+			"resource": "$HOME/.cache/uv/*",
+			"effect": "allow"
+		},
+		{
+			"action": "external_directory",
+			"resource": "$HOME/.npm/*",
+			"effect": "allow"
+		},
+		{
+			"action": "external_directory",
+			"resource": "$HOME/.cargo/*",
+			"effect": "allow"
+		},
+		{
+			"action": "external_directory",
+			"resource": "$HOME/.rustup/*",
+			"effect": "allow"
+		},
+		{
+			"action": "external_directory",
+			"resource": "$HOME/.pub-cache/*",
+			"effect": "allow"
+		},
+		{
+			"action": "external_directory",
+			"resource": "$HOME/.gradle/*",
+			"effect": "allow"
+		},
+		{
+			"action": "external_directory",
+			"resource": "$HOME/.m2/*",
+			"effect": "allow"
+		},
+		{
+			"action": "external_directory",
+			"resource": "$HOME/.cache/nix/*",
+			"effect": "allow"
+		}
+	]
+}

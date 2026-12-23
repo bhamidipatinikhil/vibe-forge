@@ -56,14 +56,14 @@ This replaces the earlier plan in ADR 0001 to add the rule together with the fir
 * Good, because no rule has to be remembered when the first module is added.{% if kind == 'web' %} The UI cannot
   import server code through a directory nobody listed.{% endif %}
 * Bad, because wiring a module touches `src/app/app.ts` (its routes) and `src/infra/server.ts` (its dependencies).
-* Bad, because server code now has two homes: the layers and the modules. `.claude/rules/modules.md` says which to
+* Bad, because server code now has two homes: the layers and the modules. `docs/agent-rules/modules.md` says which to
   use.
 
 ### Confirmation
 
 `tests/arch/modules.test.ts` cruises a fixture with every forbidden edge next to the allowed ones. It fails when a
 rule stops reporting or starts reporting an allowed edge. `just arch` (part of `just check`) applies the same rules to
-`src/`. `.claude/rules/modules.md` gives the agent the shape of a module whenever it edits `src/modules/**`.
+`src/`. `docs/agent-rules/modules.md` gives the agent the shape of a module whenever it edits `src/modules/**`.
 
 ## Pros and Cons of the Options
 

@@ -1,0 +1,16 @@
+# Core files a pack may change through Jinja branches (docs/pack-contract.md). Everything else must be identical
+# to the workspace render, or listed in the pack's tests/packs/<kind>.txt manifest.
+justfile
+flake.nix
+AGENTS.md
+README.md
+docs/PLAYBOOK.md
+opencode.jsonc
+lefthook.yml
+.github/workflows/ci.yml
+docs/glossary.md
+docs/agent-rules/api.md
+docs/agent-rules/modules.md
+.opencode/skills/study-reference/SKILL.md
+.copier-answers.yml
+CHANGELOG.md

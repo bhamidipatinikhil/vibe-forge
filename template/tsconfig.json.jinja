@@ -32,16 +32,13 @@
 		"skipLibCheck": true,
 		"noEmit": true
 	},
-{%- if harness == 'opencode' and kind == 'service' %}
+{%- if kind == 'service' %}
 	"include": ["src/**/*", "tests/**/*", "scripts/**/*", "*.config.ts"]
 {%- else %}
 	"include": [
 		"src/**/*",
 		"tests/**/*",
 		"scripts/**/*",
-		{%- if harness in ['claude', 'both'] %}
-		".claude/hooks/tests/**/*",
-		{%- endif %}
 		"*.config.ts"{% if kind == 'web' %},
 		"content-collections.ts"{% endif %}
 	]

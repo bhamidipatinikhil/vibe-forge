@@ -1,0 +1,32 @@
+"""Evaluate a checkpoint on a held-out split and enforce the config threshold."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import tomllib
+from pathlib import Path
+from typing import cast
+
+from {{ project_slug | replace('-', '_') }}.data import make_dataset
+from {{ project_slug | replace('-', '_') }}.model import LogisticRegression, ModelState
+
+
+def main() -> int:
+    """Return 0 when holdout accuracy meets the threshold, 1 otherwise."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--config", type=Path, default=Path("configs/tiny.toml"))
+    parser.add_argument("--checkpoint", type=Path, default=Path("models/smoke.json"))
+    args = parser.parse_args()
+    config = tomllib.loads(args.config.read_text(encoding="utf-8"))
+    payload = cast("ModelState", json.loads(args.checkpoint.read_text(encoding="utf-8")))
+    model = LogisticRegression.from_dict(payload)
+    features, labels = make_dataset(int(config["data"]["n_samples"]), int(config["seed"]) + 1)
+    accuracy = model.accuracy(features, labels)
+    threshold = float(config["min_accuracy"])
+    print(f"holdout accuracy {accuracy:.3f} (threshold {threshold:.2f})")
+    return 0 if accuracy >= threshold else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

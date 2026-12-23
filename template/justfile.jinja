@@ -1,8 +1,157 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 default: check
 
-# The one gate. lefthook pre-push, the Claude `Stop` hook and CI all run exactly `nix develop .#quiet -c just check`.
-check: {% if kind == 'web' %}gen {% endif %}typecheck lint test deadcode arch dup docs db-check
+{% if kind == 'workspace' %}
+# The one gate for a process-only workspace: docs-with-code, shell scripts, secrets, agent config.
+check: docs shellcheck secrets agent-config
+
+# The heavy gate is the same as check for a process-only workspace.
+ci: check
+
+docs:
+    bash scripts/docs-drift.sh
+
+shellcheck:
+    shellcheck scripts/*.sh
+
+# gitleaks over the working tree; no git history is required.
+secrets:
+    gitleaks dir . --no-banner --redact
+
+doctor:
+    test "$(node --version | tr -d v | cut -d. -f1)" = "$NODE_MAJOR"
+    opencode --version
+    @echo "doctor OK. Start OpenCode from the dev shell."
+
+{% elif kind == 'rust-cli' %}
+# The fast gate: formatting, clippy, tests, dependency policy and docs-with-code.
+check: fmt-check lint test deny docs agent-config
+
+fmt:
+    cargo fmt --all
+fmt-check:
+    cargo fmt --all -- --check
+lint:
+    cargo clippy --workspace --all-targets --all-features -- -D warnings
+typecheck:
+    cargo check --workspace --all-targets
+test:
+    cargo nextest run --workspace
+doc-test:
+    cargo test --doc --workspace
+# cargo-deny: advisories, license allowlist, bans and registry sources (deny.toml).
+deny:
+    cargo deny check
+audit:
+    cargo audit
+coverage:
+    cargo llvm-cov --workspace --lcov --output-path lcov.info
+mutants:
+    cargo mutants --workspace --timeout 120
+build:
+    cargo build --release
+run:
+    cargo run --
+# The full gate: check plus the oracles CI runs, including the produced binary.
+ci: check audit coverage mutants smoke
+# The produced binary actually works, not just the sources.
+smoke: build
+    target/release/{{ project_slug }} --help >/dev/null
+    target/release/{{ project_slug }} --version >/dev/null
+    test "$(target/release/{{ project_slug }} Ferris)" = "Hello, Ferris!"
+docs:
+    SRC_ROOT=crates bash scripts/docs-drift.sh
+doctor:
+    cargo --version
+    rustc --version
+    opencode --version
+    @echo "doctor OK. Start OpenCode from the dev shell so direnv sees the Nix toolchain."
+
+{% elif kind == 'python-ml' %}
+# The fast gate: formatting, lint, types, tests and a deterministic train/eval smoke.
+check: fmt-check lint typecheck test smoke agent-config
+
+fmt:
+    uv run ruff format .
+fmt-check:
+    uv run ruff format --check .
+lint:
+    uv run ruff check .
+typecheck:
+    uv run pyright
+test:
+    uv run pytest --cov --cov-report=term-missing
+# Same seed twice must produce identical parameters; eval enforces the config threshold.
+smoke:
+    uv run python scripts/train.py --out models/smoke.json
+    uv run python scripts/eval.py --checkpoint models/smoke.json
+audit:
+    uv run pip-audit
+build:
+    uv build
+ci: check audit
+doctor:
+    python --version
+    uv --version
+    @if command -v nvidia-smi >/dev/null 2>&1; then nvidia-smi --query-gpu=name --format=csv,noheader; elif command -v rocminfo >/dev/null 2>&1; then rocminfo | grep -m1 'Name:'; else echo "no GPU tooling detected; CPU is the default (docs/gpu-support.md)"; fi
+    opencode --version
+    @echo "doctor OK. Start OpenCode from the dev shell so direnv sees the Nix toolchain."
+
+{% elif kind == 'flutter' %}
+# The fast gate: formatting, analysis, tests and coverage.
+check: fmt-check lint test agent-config
+
+fmt:
+    dart format .
+fmt-check:
+    dart format --output=none --set-exit-if-changed .
+lint:
+    flutter analyze
+test:
+    flutter test --coverage
+# One-time platform scaffold from the Flutter SDK (copies only the platform directory).
+platform:
+    tmp=$(mktemp -d) && flutter create --platforms={{ flutter_platform }} --project-name={{ project_slug | replace('-', '_') }} "$tmp/app" >/dev/null && cp -R "$tmp/app/{{ flutter_platform }}" . && rm -rf "$tmp"
+build: platform
+    flutter build {{ flutter_platform }} --release
+ci: check build
+doctor:
+    flutter --version
+    opencode --version
+    @echo "doctor OK. Start OpenCode from the dev shell so direnv sees the Nix toolchain."
+
+{% elif kind == 'godot' %}
+# The fast gate: import, lint, headless logic tests, a scene-boot smoke and agent-config.
+check: import lint test boot agent-config
+
+# Godot writes .godot/ and *.uid on import: commit the uid files, never the cache.
+import:
+    godot --headless --import
+lint:
+    gdlint scripts
+fmt:
+    gdformat scripts
+fmt-check:
+    gdformat --check scripts
+test: import
+    godot --headless -s scripts/tests/run_tests.gd
+boot: import
+    godot --headless --quit-after 2 scenes/main.tscn
+run:
+    godot --path .
+# Needs the matching export templates (not packaged in nixpkgs; see ADR 0010).
+export-web: import
+    mkdir -p build/web && godot --headless --export-release "Web" build/web/index.html
+build: export-web
+ci: check
+doctor:
+    godot --version
+    opencode --version
+    @echo "doctor OK. Start OpenCode from the dev shell so direnv sees the Nix toolchain."
+
+{% else %}
+# The one gate. lefthook pre-push and CI run exactly `nix develop .#quiet -c just check`.
+check: {% if kind == 'web' %}gen {% endif %}typecheck lint test deadcode arch dup docs db-check agent-config
 
 {%- if kind == 'web' %}
 # Generated web sources (route tree, Paraglide messages, content collections), git-ignored; every gate below reads them.
@@ -39,9 +188,9 @@ env-check:
 db-check:
     pnpm exec tsx scripts/db.ts check
 
-# Shell scripts: the Claude hooks and scripts/*.sh (tests for the hooks themselves run in `just test`).
+# Shell scripts: scripts/*.sh.
 shellcheck:
-    shellcheck scripts/*.sh{% if harness in ['claude', 'both'] %} .claude/hooks/*.sh{% endif %}
+    shellcheck scripts/*.sh
 # Postgres migration lint (.squawk.toml): files changed since origin/main, or every migration without origin/main.
 squawk:
     #!/usr/bin/env bash
@@ -141,17 +290,13 @@ doctor:
     test "$(node -p "require('playwright/package.json').version")" = "$PLAYWRIGHT_VERSION"
 {%- endif %}
     test "$(pg_dump --version | sed -E 's/.* ([0-9]+)\..*/\1/')" = "18"
-    {%- if harness in ['claude', 'both'] %}
-    claude --version
-    {%- endif %}
-    {%- if harness in ['opencode', 'both'] %}
     opencode --version
-    {%- endif %}
-    {%- if harness in ['claude', 'both'] %}
-    @echo "doctor OK. Once per machine: open /sandbox in Claude Code and confirm bubblewrap + socat are green."
-    {%- else %}
     @echo "doctor OK. Start OpenCode from the dev shell so hooks and direnv see the Nix toolchain."
-    {%- endif %}
+{% endif %}
+
+# The agent adapter parses and the files it references exist.
+agent-config:
+    node scripts/agent-config.mjs
 
 # Distill: promote built components into docs/registry.md and docs/glossary.md (human approval gate).
 distill:
@@ -179,3 +324,7 @@ metrics:
 # Task queue: print the dependency-ordered open tasks from plans/**/*.md (extra args go to the script, e.g. --bd).
 sync-tasks *args:
     node scripts/sync-tasks.mjs {{ '{{' }}args{{ '}}' }}
+
+# Unblocked work: Beads when it is initialized, otherwise the markdown dependency queue.
+ready:
+    @if [ -d .beads ] && command -v bd >/dev/null 2>&1; then bd ready; else node scripts/sync-tasks.mjs; fi

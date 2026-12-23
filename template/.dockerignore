@@ -15,5 +15,5 @@ src/ui/paraglide
 .env.*
 !.env.example
 secrets
-.claude/settings.local.json
-.claude/worktrees
+.claude.bak/
+CLAUDE.md.bak

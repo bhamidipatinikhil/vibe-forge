@@ -22,7 +22,7 @@ async function admin(statement: string): Promise<void> {
 await admin(`CREATE DATABASE "${database}" TEMPLATE "${template}"`);
 const url = new URL(serverUrl);
 url.pathname = `/${database}`;
-process.env["DATABASE_URL"] = url.href;
+Object.assign(process.env, { DATABASE_URL: url.href });
 
 afterAll(async () => {
 	await admin(`DROP DATABASE IF EXISTS "${database}" WITH (FORCE)`);

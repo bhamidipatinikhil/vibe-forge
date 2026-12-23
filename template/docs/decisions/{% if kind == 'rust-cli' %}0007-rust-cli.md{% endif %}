@@ -1,0 +1,34 @@
+# 0007: Rust CLI pack
+
+Date: 2026-12-23
+Status: Accepted
+
+## Context
+
+`kind: rust-cli` generates a command-line application in Rust. It has to share the L0 substrate (mediator
+contract, agent harness, docs-with-code, secrets policy, update path) with the web/service packs without
+inheriting the Node app tree.
+
+## Decision
+
+- **Cargo workspace at the root, one crate in `crates/<project_slug>`.** The template's `src/` and `tests/`
+  belong to the web/service app; a pack may not reuse them. `crates/` is the pack-owned source root, and
+  `docs-drift.sh` reads it through `SRC_ROOT`.
+- **Toolchain from the flake**: cargo, rustc, clippy, rustfmt, cargo-nextest, cargo-deny, cargo-audit,
+  cargo-llvm-cov, cargo-mutants and rust-analyzer.
+- **Gates**: `just check` = rustfmt check, clippy with `-D warnings`, nextest, cargo-deny, docs-drift and
+  agent-config. `just ci` adds cargo-audit, llvm-cov, mutation testing and the release-binary smoke test
+  (`--help`, `--version`, one real invocation).
+- **No shipped `Cargo.lock`**: the lock records the local package name, so it cannot be shared across project
+  names. The first `cargo build` writes it and the project commits it; `.gitignore` does not ignore it.
+- **CI**: `.github/workflows/rust-check.yml` runs `just ci` inside the same Nix shell, with the same pinned
+  actions as the web/service workflow.
+- **Layout**: `src/lib.rs` (logic, unit tests, thiserror), `src/main.rs` (clap, anyhow, exit codes),
+  `tests/cli.rs` (assert_cmd + predicates).
+
+## Consequences
+
+- The required check covers Linux only; no macOS/Windows matrix yet, and no cargo-dist release yet. Release is
+  manual: `cargo build --release`, then attach the binary (crates.io publish is a permission-gated `cargo publish`).
+- No devcontainer is generated (the global gap, not Rust-specific).
+- Adding a second crate later is supported by the workspace; `cargo mutants --workspace` and nextest scale with it.

@@ -1,0 +1,26 @@
+use std::process::ExitCode;
+
+use clap::Parser;
+
+/// {{ project_name }} CLI.
+#[derive(Debug, Parser)]
+#[command(version, about)]
+struct Cli {
+    /// Name to greet.
+    #[arg(default_value = "world")]
+    name: String,
+}
+
+fn main() -> ExitCode {
+    let cli = Cli::parse();
+    match {{ project_slug | replace('-', '_') }}::greet(&cli.name) {
+        Ok(message) => {
+            println!("{message}");
+            ExitCode::SUCCESS
+        }
+        Err(error) => {
+            eprintln!("error: {error}");
+            ExitCode::FAILURE
+        }
+    }
+}

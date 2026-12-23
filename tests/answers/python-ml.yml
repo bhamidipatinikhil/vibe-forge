@@ -1,0 +1,14 @@
+# Answer set for the template's own tests: the Python ML kind (uv, numpy example, no web app).
+# Usage: nix run github:NixOS/nixpkgs/nixos-26.05#copier -- copy --trust --defaults --vcs-ref HEAD --data-file tests/answers/python-ml.yml . out
+project_name: Gate Test Python ML
+project_slug: gate-test-python-ml
+github_owner: example-org
+npm_scope: ""
+kind: python-ml
+node_major: 26
+with_playwright: false
+with_python: false
+with_devcontainer: false
+payments: none
+with_ai: false
+gpu: none
