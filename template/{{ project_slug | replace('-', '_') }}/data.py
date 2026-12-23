@@ -18,6 +18,7 @@ def make_dataset(n_samples: int, seed: int) -> tuple[FloatArray, IntArray]:
 
     Returns:
         A ``(features, labels)`` pair shaped ``(n_samples, 2)`` and ``(n_samples,)``.
+
     """
     if n_samples < 1:
         msg = "n_samples must be positive"
