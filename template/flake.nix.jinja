@@ -66,7 +66,7 @@
           };
           mkShell = extra: pkgs.mkShell ({ packages = toolchain; } // envVars // extra);
         in {
-          quiet = mkShell { {% if kind == 'python-ml' %}shellHook = ''unset PYTHONPATH'';  # nix python packages leak site-packages into the uv venv{% endif %} };
+          quiet = mkShell { {% if kind == 'python-ml' %}shellHook = ''unset PYTHONPATH'';{% endif %} };
           default = mkShell {
             shellHook = ''{% if kind == 'python-ml' %}unset PYTHONPATH; {% endif %}echo "node $(node --version){% if kind in ['web', 'service'] %} | pnpm $(pnpm --version){% endif %} | opencode $(opencode --version 2>/dev/null | head -1)"'';
           };
