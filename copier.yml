@@ -11,16 +11,16 @@ _answers_file: .copier-answers.yml
 # the answers change package.json) and belong to the project from then on: Renovate and humans change them, an
 # update never does. The generated-and-checked files (.env.example, openapi.json, db/schema.sql) follow the
 # project's own code, so an update must not reset them to the template's copy either.
-_skip_if_exists: [README.md, "docs/decisions/*.md", "src/**", "tests/**", "migrations/**", "content/**",
-                  "messages/**", "project.inlang/settings.json", "flags/flags.json", "db/schema.sql",
+_skip_if_exists: [README.md, "docs/decisions/*.md", "/src/**", "/tests/**", "/migrations/**", "/content/**",
+                  "/messages/**", "project.inlang/settings.json", "flags/flags.json", "db/schema.sql",
                   .env.example, openapi.json, pnpm-lock.yaml, flake.lock, "crates/**", Cargo.toml, Cargo.lock, deny.toml]
 # Process kinds (workspace, rust-cli, ...) are the substrate only: no web app, database, auth or pnpm manifest.
 # Copier renders _exclude with Jinja and splits the result on line breaks, so one block lists every app-only path.
 _exclude:
   - |
-    {% if kind not in ['web', 'service'] %}src
-    tests
-    migrations
+    {% if kind not in ['web', 'service'] %}/src
+    /tests
+    /migrations
     db
     flags
     package.json
