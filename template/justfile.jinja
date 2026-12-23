@@ -5,13 +5,16 @@ default: check
 # The one gate for a process-only workspace: docs-with-code, shell scripts, secrets, agent config.
 check: docs shellcheck secrets agent-config
 
+# The heavy gate is the same as check for a process-only workspace.
+ci: check
+
 docs:
     bash scripts/docs-drift.sh
 
 shellcheck:
     shellcheck scripts/*.sh
 
-# gitleaks over the working tree; a workspace has no app history requirement.
+# gitleaks over the working tree; no git history is required.
 secrets:
     gitleaks dir . --no-banner --redact
 

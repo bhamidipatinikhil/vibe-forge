@@ -73,16 +73,20 @@ jobs:
         run: |
           git init -q -b main && git add -A       # staged first: the flake fetcher copies only tracked files
           nix flake check --no-build
-          # First install. The template ships pnpm-lock.yaml and flake.lock locked against default-web; answers that change
-          # package.json (every other set) re-lock here. --no-frozen-lockfile is explicit: with CI set, pnpm freezes an
-          # existing lockfile and the mismatch would fail with ERR_PNPM_OUTDATED_LOCKFILE instead of re-locking.
-          nix develop .#quiet -c pnpm install --no-frozen-lockfile
-          if [ "$ANSWERS" = default-web ]; then
-            git diff --exit-code -- pnpm-lock.yaml flake.lock   # day-one determinism: the shipped lock files are what the install used
+          if [ -f package.json ]; then
+            # First install. The template ships pnpm-lock.yaml and flake.lock locked against default-web; answers that change
+            # package.json (every other set) re-lock here. --no-frozen-lockfile is explicit: with CI set, pnpm freezes an
+            # existing lockfile and the mismatch would fail with ERR_PNPM_OUTDATED_LOCKFILE instead of re-locking.
+            nix develop .#quiet -c pnpm install --no-frozen-lockfile
+            if [ "$ANSWERS" = default-web ]; then
+              git diff --exit-code -- pnpm-lock.yaml flake.lock   # day-one determinism: the shipped lock files are what the install used
+            fi
+            nix develop .#quiet -c bash scripts/bootstrap-generated.sh   # openapi.json and .env.example, as new-project.sh writes them
+            git add -A && git -c user.name=ci -c user.email=ci@example.com -c commit.gpgsign=false commit -qm "chore: scaffold from vibe-forge"
+            nix develop .#quiet -c pnpm install --frozen-lockfile   # what ci.yml runs: the committed lockfile must match package.json
+          else
+            echo "workspace kind: no package manifest; skipping the install and generated artifacts"
           fi
-          nix develop .#quiet -c bash scripts/bootstrap-generated.sh   # openapi.json and .env.example, as new-project.sh writes them
-          git add -A && git -c user.name=ci -c user.email=ci@example.com -c commit.gpgsign=false commit -qm "chore: scaffold from vibe-forge"
-          nix develop .#quiet -c pnpm install --frozen-lockfile   # what ci.yml runs: the committed lockfile must match package.json
       - name: Run the generated project's own gates
         working-directory: ${{ runner.temp }}/out
         env:
@@ -99,6 +103,20 @@ jobs:
         if: matrix.answers == 'default-web' || matrix.answers == 'default-service'
         working-directory: ${{ runner.temp }}/out
         run: docker build --tag "gate-test-$ANSWERS" .
+  boundary:
+    name: pack boundary (service/web vs workspace)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0               # copier reads the template's git tags
+          persist-credentials: false
+      - uses: DeterminateSystems/determinate-nix-action@92957199488000b908fdad19f63711000965d8f3 # v3.24.1
+      - name: A pack may only own its manifest plus the core extension points
+        run: COPIER="nix run github:NixOS/nixpkgs/nixos-26.05#copier --" bash tests/boundary.sh
   update-path:
     name: update-path (previous tag -> HEAD)
     runs-on: ubuntu-latest
