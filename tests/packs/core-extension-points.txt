@@ -13,3 +13,4 @@ docs/agent-rules/api.md
 docs/agent-rules/modules.md
 .opencode/skills/study-reference/SKILL.md
 .copier-answers.yml
+CHANGELOG.md

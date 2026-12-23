@@ -18,6 +18,8 @@ must come with a `_migrations` entry in `copier.yml`.
 - **Update path**: `template-test.yml` fails when no previous `v*` tag exists instead of silently skipping the
   update check.
 - Removed the expired `minimumReleaseAgeExclude` for better-auth 1.7.15.
+- **`kind: rust-cli` pack**: a cargo workspace (`crates/<project_slug>`) with clap, thiserror, nextest, clippy,
+  cargo-deny, cargo-audit, llvm-cov and mutants gates, a pinned-action CI workflow and ADR 0007.
 
 ## 0.1.0 (2026-11-12)
 

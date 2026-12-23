@@ -27,10 +27,38 @@ opencode
 2. Add its toolchain to `flake.nix` and its commands and gates to `justfile`.
 3. Update `AGENTS.md` (commands) and this README.
 4. Run `just check`.
-{% else -%}
+{% elif kind == 'rust-cli' -%}
 # {{ project_name }}
 
-Generated from the vibe-forge Copier template; the template source and
+Generated from the vibe-forge Copier template (`rust-cli` kind): a Rust CLI in a cargo workspace, with the
+agent workflow, plans and gates. The template source and version are in `.copier-answers.yml`.
+
+## Quick start
+
+```sh
+direnv allow
+cargo build            # writes Cargo.lock; commit it
+just check
+opencode
+```
+
+## Commands
+
+| Command | Purpose |
+| --- | --- |
+| `just check` | The fast gate: rustfmt, clippy `-D warnings`, nextest, cargo-deny, docs-with-code |
+| `just ci` | `check` plus audit, coverage, mutation score and the release-binary smoke |
+| `just run` / `just build` | Run the CLI / build the release binary |
+| `just sync-tasks` / `just ready` | The dependency-ordered task queue from `plans/**/*.md` |
+| `just harvest-init <feature>` / `just prune-scratch` | Ephemeral reference scratchpad, then delete it after distilling |
+
+## Layout
+
+- `crates/{{ project_slug }}/src/lib.rs` - logic and unit tests.
+- `crates/{{ project_slug }}/src/main.rs` - clap parsing and exit codes.
+- `crates/{{ project_slug }}/tests/cli.rs` - process-boundary tests (assert_cmd).
+- `plans/<slug>/{spec,plan,tasks}.md` - the mediator contract for every feature (`pipelines/README.md`).
+{% else -%}
 version are recorded in `.copier-answers.yml`. How to work here: [docs/PLAYBOOK.md](docs/PLAYBOOK.md).
 What the agent is told: [AGENTS.md](AGENTS.md) (kept under 60 lines, reviewed like code). The stack and what it
 deliberately leaves out: [docs/decisions/0002-stack.md](docs/decisions/0002-stack.md). Accounts to create:
@@ -63,7 +91,7 @@ Everything runs inside the Nix shell (direnv loads it). `just` alone runs `check
 
 | Command | What it does |
 | --- | --- |
-| `just check` | The fast, complete local gate: {% if kind == 'web' %}generated sources, {% endif %}typecheck (app and server build graph), lint (Biome, ESLint with jsx-a11y and react-hooks, ast-grep and its rule tests, shellcheck, Squawk), Vitest with coverage{% if kind == 'web' %} (Node and browser projects){% endif %} and a real Postgres, knip, dependency-cruiser, jscpd, TypeDoc, `openapi.json`/`.env.example`/`db/schema.sql`/database-type drift, the oasdiff breaking-change check, docs-drift. lefthook pre-push, the agent's Stop hook and CI run exactly this. |
+| `just check` | The fast, complete local gate: {% if kind == 'web' %}generated sources, {% endif %}typecheck (app and server build graph), lint (Biome, ESLint with jsx-a11y and react-hooks, ast-grep and its rule tests, shellcheck, Squawk), Vitest with coverage{% if kind == 'web' %} (Node and browser projects){% endif %} and a real Postgres, knip, dependency-cruiser, jscpd, TypeDoc, `openapi.json`/`.env.example`/`db/schema.sql`/database-type drift, the oasdiff breaking-change check, docs-drift. lefthook pre-push and CI run exactly this. |
 | `just ci` | `check` plus the slow oracles: `mutation`, `sast`, `secrets`, `licenses`{% if kind == 'web' %}, `size`, `lighthouse`{% endif %}. Run it locally before a release. |
 | `just mutation` | StrykerJS incremental mutation testing: `break: 60` for `src/` (`stryker.config.json`), then `break: 80` for `src/domain` (`stryker.domain.config.json`). |
 | `just sast` | Semgrep CE with the OWASP Top Ten, TypeScript, Node, React and secrets rulesets. |

@@ -34,3 +34,6 @@ secrets/*.dec.env
 CLAUDE.md.bak
 
 .DS_Store
+
+# Rust build output
+target/

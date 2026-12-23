@@ -133,8 +133,8 @@ nix run github:NixOS/nixpkgs/nixos-26.05#copier -- copy --trust --vcs-ref "$ref"
 cd "$dir"
 git init -q -b main && git add -A                              # staged before the first `nix develop`: the flake fetcher then copies only tracked files
 kind="$(sed -n 's/^kind: *//p' .copier-answers.yml 2>/dev/null || echo web)"
-if [ "$kind" = "workspace" ]; then
-  # A workspace has no package manifest or app code: no install and no generated artifacts.
+if [ "$kind" = "workspace" ] || [ "$kind" = "rust-cli" ]; then
+  # Process-only kinds (workspace, rust-cli) have no pnpm manifest: no install and no generated TS artifacts.
   git -c commit.gpgsign=false commit -qm "chore: scaffold from vibe-forge"
   direnv allow
 else

@@ -17,7 +17,7 @@ render() { # render <dir> <extra copier args...>
 # Identical answers except kind; the workspace validator forces with_playwright=false, whose files are all pack-owned.
 render "$tmp/base" --data kind=workspace --data with_playwright=false
 violations=0
-for kind in service web; do
+for kind in service web rust-cli; do
   if [ "$kind" = web ]; then
     render "$tmp/$kind" --data "kind=$kind"
   else
