@@ -20,7 +20,7 @@ secrets:
 
 doctor:
     test "$(node --version | tr -d v | cut -d. -f1)" = "$NODE_MAJOR"
-    opencode --version
+    @opencode --version || echo "opencode not installed; install it to run the agent"
     @echo "doctor OK. Start OpenCode from the dev shell."
 
 {% elif kind == 'rust-cli' %}
@@ -64,7 +64,7 @@ docs:
 doctor:
     cargo --version
     rustc --version
-    opencode --version
+    @opencode --version || echo "opencode not installed; install it to run the agent"
     @echo "doctor OK. Start OpenCode from the dev shell so direnv sees the Nix toolchain."
 
 {% elif kind == 'python-ml' %}
@@ -94,7 +94,7 @@ doctor:
     python --version
     uv --version
     @if command -v nvidia-smi >/dev/null 2>&1; then nvidia-smi --query-gpu=name --format=csv,noheader; elif command -v rocminfo >/dev/null 2>&1; then rocminfo | grep -m1 'Name:'; else echo "no GPU tooling detected; CPU is the default (docs/gpu-support.md)"; fi
-    opencode --version
+    @opencode --version || echo "opencode not installed; install it to run the agent"
     @echo "doctor OK. Start OpenCode from the dev shell so direnv sees the Nix toolchain."
 
 {% elif kind == 'flutter' %}
@@ -117,7 +117,7 @@ build: platform
 ci: check build
 doctor:
     flutter --version
-    opencode --version
+    @opencode --version || echo "opencode not installed; install it to run the agent"
     @echo "doctor OK. Start OpenCode from the dev shell so direnv sees the Nix toolchain."
 
 {% elif kind == 'godot' %}
@@ -146,7 +146,7 @@ build: export-web
 ci: check
 doctor:
     godot --version
-    opencode --version
+    @opencode --version || echo "opencode not installed; install it to run the agent"
     @echo "doctor OK. Start OpenCode from the dev shell so direnv sees the Nix toolchain."
 
 {% else %}
@@ -290,7 +290,7 @@ doctor:
     test "$(node -p "require('playwright/package.json').version")" = "$PLAYWRIGHT_VERSION"
 {%- endif %}
     test "$(pg_dump --version | sed -E 's/.* ([0-9]+)\..*/\1/')" = "18"
-    opencode --version
+    @opencode --version || echo "opencode not installed; install it to run the agent"
     @echo "doctor OK. Start OpenCode from the dev shell so hooks and direnv see the Nix toolchain."
 {% endif %}
 

@@ -17,101 +17,109 @@ _skip_if_exists: [README.md, "docs/decisions/*.md", "/src/**", "/tests/**", "/mi
 # Process kinds (workspace, rust-cli, ...) are the substrate only: no web app, database, auth or pnpm manifest.
 # Copier renders _exclude with Jinja and splits the result on line breaks, so one block lists every app-only path.
 _exclude:
-  - |
-    {% if kind not in ['web', 'service'] %}/src
-    /tests
-    /migrations
-    db
-    flags
-    package.json
-    pnpm-lock.yaml
-    pnpm-workspace.yaml
-    tsconfig.json
-    tsconfig.build.json
-    biome.json
-    eslint.config.js
-    knip.json
-    .jscpd.json
-    .dependency-cruiser.cjs
-    stryker.config.json
-    stryker.domain.config.json
-    typedoc.json
-    vitest.config.ts
-    vitest.unit.config.ts
-    playwright.config.ts
-    {% if kind == 'web' %}vite.config.ts
-    vitest.browser.config.ts
-    components.json
-    content-collections.ts
-    lighthouserc.json
-    .size-limit.json
-    project.inlang
-    messages
-    content
-    public{% endif %}
-    Dockerfile
-    .dockerignore
-    .squawk.toml
-    .zap
-    sgconfig.yml
-    rules
-    rule-tests
-    commitlint.config.js
-    .changeset
-    scripts/db.ts
-    scripts/with-pg.ts
-    scripts/gen.ts
-    scripts/emit-openapi.ts
-    scripts/env-example.ts
-    scripts/bootstrap-generated.sh
-    scripts/dev.ts
-    scripts/lib
-    docs/services.md
-    docs/runbooks
-    docs/decisions/0002-stack.md
-    docs/decisions/0003-feature-modules.md
-    .github/workflows/secpass.yml
-    .github/workflows/supply-chain.yml
-    .github/workflows/deploy.yml
-    .github/workflows/migrations.yml
-    .github/workflows/ci.yml{% else %}.nonexistent-sentinel{% endif %}
-  - |
-    {% if kind != 'workspace' %}.github/workflows/workspace-check.yml{% else %}.nonexistent-sentinel{% endif %}
-  - |
-    {% if kind != 'rust-cli' %}Cargo.toml
-    Cargo.lock
-    deny.toml
-    crates{% else %}.nonexistent-sentinel{% endif %}
-  - |
-    {% if kind != 'python-ml' %}{{ project_slug | replace('-', '_') }}
-    pyproject.toml
-    uv.lock
-    /configs
-    /data
-    /models
-    /notebooks
-    model_card.md
-    docs/gpu-support.md
-    scripts/train.py
-    scripts/eval.py
-    .github/workflows/python-check.yml{% else %}.nonexistent-sentinel{% endif %}
-  - |
-    {% if kind != 'godot' %}project.godot
-    export_presets.cfg
-    scenes
-    scripts/counter.gd
-    scripts/main.gd
-    scripts/tests
-    .github/workflows/godot-check.yml
-    docs/decisions/0010-godot.md{% else %}.nonexistent-sentinel{% endif %}
-  - |
-    {% if kind != 'flutter' %}pubspec.yaml
-    pubspec.lock
-    /lib
-    /test
-    analysis_options.yaml
-    .github/workflows/flutter-check.yml
-    docs/decisions/0009-flutter.md{% else %}.nonexistent-sentinel{% endif %}
+{% if kind not in ['web', 'service'] %}
+  - /src
+  - /tests
+  - /migrations
+  - db
+  - flags
+  - package.json
+  - pnpm-lock.yaml
+  - pnpm-workspace.yaml
+  - tsconfig.json
+  - tsconfig.build.json
+  - biome.json
+  - eslint.config.js
+  - knip.json
+  - .jscpd.json
+  - .dependency-cruiser.cjs
+  - stryker.config.json
+  - stryker.domain.config.json
+  - typedoc.json
+  - vitest.config.ts
+  - vitest.unit.config.ts
+  - playwright.config.ts
+{% if kind == 'web' %}
+  - vite.config.ts
+  - vitest.browser.config.ts
+  - components.json
+  - content-collections.ts
+  - lighthouserc.json
+  - .size-limit.json
+  - project.inlang
+  - messages
+  - content
+  - public
+{% endif %}
+  - Dockerfile
+  - .dockerignore
+  - .squawk.toml
+  - .zap
+  - sgconfig.yml
+  - rules
+  - rule-tests
+  - commitlint.config.js
+  - .changeset
+  - scripts/db.ts
+  - scripts/with-pg.ts
+  - scripts/gen.ts
+  - scripts/emit-openapi.ts
+  - scripts/env-example.ts
+  - scripts/bootstrap-generated.sh
+  - scripts/dev.ts
+  - scripts/lib
+  - docs/services.md
+  - docs/runbooks
+  - docs/decisions/0002-stack.md
+  - docs/decisions/0003-feature-modules.md
+  - .github/workflows/secpass.yml
+  - .github/workflows/supply-chain.yml
+  - .github/workflows/deploy.yml
+  - .github/workflows/migrations.yml
+  - .github/workflows/ci.yml
+{% endif %}
+{% if kind != 'workspace' %}
+  - .github/workflows/workspace-check.yml
+{% endif %}
+{% if kind != 'rust-cli' %}
+  - Cargo.toml
+  - Cargo.lock
+  - deny.toml
+  - crates
+{% endif %}
+{% if kind != 'python-ml' %}
+  - {{ project_slug | replace('-', '_') }}
+  - pyproject.toml
+  - uv.lock
+  - /configs
+  - /data
+  - /models
+  - /notebooks
+  - model_card.md
+  - docs/gpu-support.md
+  - scripts/train.py
+  - scripts/eval.py
+  - .github/workflows/python-check.yml
+{% endif %}
+{% if kind != 'godot' %}
+  - project.godot
+  - export_presets.cfg
+  - scenes
+  - scripts/counter.gd
+  - scripts/main.gd
+  - scripts/tests
+  - .github/workflows/godot-check.yml
+  - docs/decisions/0010-godot.md
+{% endif %}
+{% if kind != 'flutter' %}
+  - pubspec.yaml
+  - pubspec.lock
+  - /lib
+  - /test
+  - analysis_options.yaml
+  - .github/workflows/flutter-check.yml
+  - docs/decisions/0009-flutter.md
+{% endif %}
 # Entries run during `copier update` when the project crosses the version: add one when a file is renamed/removed,
 # or when a release needs a hand merge of project-owned files (then CHANGELOG.md says "Manual upgrade from <tag>").
 # Projects follow the template's main branch (new-project.sh and template-update.yml pass --vcs-ref main), and a
