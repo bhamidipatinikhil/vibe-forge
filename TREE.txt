@@ -1,6 +1,7 @@
 CHANGELOG.md
 COMPLETE_GUIDE.md
 copier.yml
+docs/pack-contract.md
 .github/workflows/gate-flake-rate.yml
 .github/workflows/golden-prompt.yml
 .github/workflows/template-test.yml
@@ -8,13 +9,22 @@ copier.yml
 new-project.sh
 README.md
 template/AGENTS.md.jinja
+template/analysis_options.yaml
 template/biome.json.jinja
+template/Cargo.toml.jinja
 template/CHANGELOG.md
 template/.changeset/config.json
 template/.changeset/README.md
 template/commitlint.config.js
+template/configs/tiny.toml
 template/{{_copier_conf.answers_file}}.jinja
+template/crates/{{ project_slug }}/Cargo.toml.jinja
+template/crates/{{ project_slug }}/src/lib.rs
+template/crates/{{ project_slug }}/src/main.rs.jinja
+template/crates/{{ project_slug }}/tests/cli.rs.jinja
+template/data/.gitkeep
 template/db/schema.sql
+template/deny.toml
 template/.dependency-cruiser.cjs.jinja
 template/Dockerfile.jinja
 template/.dockerignore
@@ -28,7 +38,13 @@ template/docs/decisions/0002-stack.md.jinja
 template/docs/decisions/0003-feature-modules.md.jinja
 template/docs/decisions/0004-knowledge-pipelines.md
 template/docs/decisions/0005-opencode-only.md
+template/docs/decisions/0006-pack-contract.md
+template/docs/decisions/{% if kind == 'flutter' %}0009-flutter.md{% endif %}
+template/docs/decisions/{% if kind == 'godot' %}0010-godot.md{% endif %}
+template/docs/decisions/{% if kind == 'python-ml' %}0008-python-ml.md{% endif %}
+template/docs/decisions/{% if kind == 'rust-cli' %}0007-rust-cli.md{% endif %}
 template/docs/glossary.md
+template/docs/gpu-support.md.jinja
 template/docs/{% if kind == 'web' %}registry.md{% endif %}
 template/docs/learnings.md
 template/docs/metrics.md
@@ -38,16 +54,22 @@ template/docs/services.md.jinja
 template/docs/upgrading/.gitkeep
 template/.envrc
 template/eslint.config.js.jinja
+template/export_presets.cfg
 template/flags/flags.json
 template/flake.lock
 template/flake.nix.jinja
 template/.github/CODEOWNERS.jinja
 template/.github/workflows/ci.yml
 template/.github/workflows/deploy.yml
+template/.github/workflows/flutter-check.yml
+template/.github/workflows/godot-check.yml
 template/.github/workflows/migrations.yml
+template/.github/workflows/python-check.yml
+template/.github/workflows/rust-check.yml
 template/.github/workflows/secpass.yml
 template/.github/workflows/supply-chain.yml
 template/.github/workflows/template-update.yml
+template/.github/workflows/workspace-check.yml
 template/.gitignore
 template/{% if kind == 'web' %}components.json{% endif %}
 template/{% if kind == 'web' %}content-collections.ts{% endif %}
@@ -65,8 +87,13 @@ template/{% if with_playwright %}playwright.config.ts{% endif %}.jinja
 template/.jscpd.json
 template/justfile.jinja
 template/knip.json.jinja
-template/lefthook.yml
+template/lefthook.yml.jinja
+template/lib/main.dart
+template/lib/src/counter.dart
 template/migrations/20261103000000_auth.sql
+template/model_card.md.jinja
+template/models/.gitkeep
+template/notebooks/README.md
 template/.opencode/agent/reviewer.md
 template/.opencode/command/check.md
 template/opencode.jsonc.jinja
@@ -81,6 +108,14 @@ template/pipelines/_TEMPLATE.md
 template/plans/.gitkeep
 template/pnpm-lock.yaml
 template/pnpm-workspace.yaml.jinja
+template/project.godot.jinja
+template/{{ project_slug | replace('-', '_') }}/data.py
+template/{{ project_slug | replace('-', '_') }}/__init__.py.jinja
+template/{{ project_slug | replace('-', '_') }}/model.py
+template/{{ project_slug | replace('-', '_') }}/tests/test_determinism.py.jinja
+template/{{ project_slug | replace('-', '_') }}/tests/test_model.py.jinja
+template/pubspec.yaml.jinja
+template/pyproject.toml.jinja
 template/README.md.jinja
 template/renovate.json
 template/REVIEW.md.jinja
@@ -95,17 +130,24 @@ template/rules/no-vi-mock-of-repo-module.yml
 template/rules/suppression-needs-reason.yml
 template/rule-tests/import-meta-env-only-in-client-env-test.yml
 template/rule-tests/no-start-server-endpoints-test.yml
+template/scenes/main.tscn
+template/scripts/agent-config.mjs
 template/scripts/bootstrap-generated.sh
+template/scripts/counter.gd
 template/scripts/db.ts
 template/scripts/docs-drift.sh
 template/scripts/emit-openapi.ts
 template/scripts/env-example.ts.jinja
+template/scripts/eval.py.jinja
 template/scripts/{% if kind == 'web' %}dev.ts{% endif %}
 template/scripts/{% if kind == 'web' %}gen.ts{% endif %}
 template/scripts/lib/ephemeral-pg.ts
 template/scripts/lib/write-or-check.ts
+template/scripts/main.gd
 template/scripts/offload-context.mjs
 template/scripts/sync-tasks.mjs
+template/scripts/tests/run_tests.gd
+template/scripts/train.py.jinja
 template/scripts/with-pg.ts
 template/security-evidence/.gitkeep
 template/sgconfig.yml
@@ -205,6 +247,7 @@ template/src/schemas/error.ts
 template/src/schemas/slug.ts
 template/stryker.config.json
 template/stryker.domain.config.json
+template/test/counter_test.dart.jinja
 template/tests/arch/__fixtures__/src/app/route.ts
 template/tests/arch/__fixtures__/src/domain/leak.ts
 template/tests/arch/__fixtures__/src/domain/shared.ts
@@ -235,6 +278,7 @@ template/tests/scripts/sync-tasks.test.ts
 template/tests/setup.db.ts
 template/tests/setup.msw.ts
 template/tests/unit/.gitkeep
+template/test/widget_test.dart.jinja
 template/tsconfig.build.json.jinja
 template/tsconfig.json.jinja
 template/typedoc.json
@@ -244,8 +288,21 @@ template/.worktreeinclude
 template/.zap/rules.tsv
 tests/answers/default-service.yml
 tests/answers/default-web.yml
+tests/answers/flutter.yml
+tests/answers/godot.yml
 tests/answers/no-playwright-node24.yml
+tests/answers/python-ml.yml
 tests/answers/python-scoped.yml
+tests/answers/rust-cli.yml
 tests/answers/web-full.yml
 tests/answers/web-polar-node24.yml
+tests/answers/workspace.yml
+tests/boundary.sh
+tests/packs/core-extension-points.txt
+tests/packs/flutter.txt
+tests/packs/godot.txt
+tests/packs/python-ml.txt
+tests/packs/rust-cli.txt
+tests/packs/service.txt
+tests/packs/web.txt
 TREE.txt
