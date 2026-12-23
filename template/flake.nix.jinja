@@ -61,15 +61,14 @@
             UV_PYTHON_DOWNLOADS = "never";
             {%- endif %}
             {%- if kind == 'python-ml' %}
-            PYTHONPATH = "";                                       # nix python wrappers export PYTHONPATH; a uv venv must not inherit it
             LD_LIBRARY_PATH = "${pkgs.stdenv.cc.cc.lib}/lib";       # numpy/torch wheels need the host libstdc++
             {%- endif %}
           };
           mkShell = extra: pkgs.mkShell ({ packages = toolchain; } // envVars // extra);
         in {
-          quiet = mkShell { };                                     # CI, hooks, agents: nix develop .#quiet -c just check
+          quiet = mkShell { {% if kind == 'python-ml' %}shellHook = ''unset PYTHONPATH'';  # nix python packages leak site-packages into the uv venv{% endif %} };
           default = mkShell {
-            shellHook = ''echo "node $(node --version){% if kind in ['web', 'service'] %} | pnpm $(pnpm --version){% endif %} | opencode $(opencode --version 2>/dev/null | head -1)"'';
+            shellHook = ''{% if kind == 'python-ml' %}unset PYTHONPATH; {% endif %}echo "node $(node --version){% if kind in ['web', 'service'] %} | pnpm $(pnpm --version){% endif %} | opencode $(opencode --version 2>/dev/null | head -1)"'';
           };
         });
     };
