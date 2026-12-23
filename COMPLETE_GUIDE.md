@@ -1,7 +1,7 @@
 # The Complete Guide to vibe-forge
 
 This guide explains, in plain words and with many examples, how to use this template to start projects, build features
-with Claude Code, test them, ship them and keep them up to date. Read it from top to bottom once; after that, use the
+with OpenCode, test them, ship them and keep them up to date. Read it from top to bottom once; after that, use the
 table of contents and the cheat sheet at the end.
 
 **How to read the examples**
@@ -47,13 +47,12 @@ table of contents and the cheat sheet at the end.
 vibe-forge is a **project generator**. You run one script, answer a few questions, and get a new project folder
 that already contains:
 
-- a complete, pinned toolchain (Node, pnpm, Postgres 18, Playwright's Chromium, Claude Code, security scanners), all
+- a complete, pinned toolchain (Node, pnpm, Postgres 18, Playwright's Chromium, security scanners), all
   provided by **Nix**, so every machine and every CI run uses exactly the same versions;
 - a working app: either a **web** app (a React website and its API in one server process) or an API-only
   **service**, with accounts, a database, background jobs, email and feature flags already wired in;
 - **one quality gate**, `just check`, that decides when work is done;
-- **guard rails for Claude Code**: a sandbox, permission rules, and hooks that stop the agent from finishing while the
-  gate is red;
+- **guard rails for OpenCode**: permission rules in `opencode.jsonc`, and a gate you run before calling work done;
 - GitHub workflows for CI, security scans, deployment and weekly template updates.
 
 The idea behind it: an AI agent writes most of the code, so the project must make mistakes either **impossible**
@@ -73,7 +72,7 @@ Mailpit locally), feature flags (OpenFeature + flagd), error tracking (Sentry) a
 ### How work flows
 
 ```text
- you ──brief──▶ Claude Code ──edits──▶ files
+ you ──brief──▶ OpenCode ──edits──▶ files
                     │
                     ▼  (when Claude wants to stop)
             Stop hook runs `just check` ──red──▶ Claude keeps fixing (at most 4 tries)
@@ -109,7 +108,7 @@ Three ideas carry the whole template:
 ## 2. Set up your computer (once)
 
 You need four things: **Nix with flakes**, **direnv with nix-direnv**, **git**, and a **GitHub account**. Everything
-else (Node, pnpm, Postgres, Claude Code, the scanners) comes from each project's Nix shell.
+else (Node, pnpm, Postgres, the scanners) comes from each project's Nix shell.
 
 ### On NixOS
 
@@ -164,10 +163,10 @@ $ gh auth setup-git    # git, and so Copier, now uses that login for github.com
 Without it, `new-project.sh` prints `note: cannot list the branches of …; this checkout is not compared` and Copier asks
 for a username and password, which GitHub refuses.
 
-### Claude Code
+### OpenCode
 
-You do **not** install Claude Code yourself: every project's flake pins a version and puts it on your `PATH` when the
-project's shell is active. The first time you run `claude` inside a project, it asks you to sign in.
+Install OpenCode yourself (https://opencode.ai): the flake does not carry it. Start it from inside the project's
+dev shell so it sees the Nix toolchain; the first run asks you to connect a provider.
 
 ---
 
@@ -185,7 +184,7 @@ There are no branches or versions to pick when you create or update a project. A
 change before it goes to `main`.
 
 At the time of writing, `main` has everything this guide describes: the `web` and `service` kinds, the backend
-layers, feature modules, `requireSession`, the harness adapters (`harness: claude`, `opencode` or `both`), the
+layers, feature modules, `requireSession`, the `.opencode/` adapter and `opencode.jsonc`, the
 knowledge layer (`docs/glossary.md`, `docs/registry.md`, `docs/learnings.md`, `docs/metrics.md`), the
 `pipelines/` directory and this guide (chapter 12 needs them). The first release is tagged `v0.1.0`.
 
@@ -262,7 +261,6 @@ Copier asks the questions below. Press Enter to keep a default.
 | `github_owner` | `bhamidipatinikhil` | Written into `.github/CODEOWNERS`, so you are asked to review agent changes |
 | `npm_scope` | empty, or `acme` | Makes the package `@acme/recipe-box`; leave empty if unsure |
 | `kind` | `web` | `web` = website + API; `service` = API only (see chapter 1) |
-| `harness` | `both` (default) | Which agent adapters to render: `claude` = Claude Code (`.claude/`, `CLAUDE.md`), `opencode` = OpenCode V2 (`.opencode/command/`, root `opencode.jsonc`), `both` = both. `AGENTS.md` is the shared brief either way; the gates are the same `just check` |
 | `node_major` | `26` | `26` is the current LTS; choose `24` only if your host requires it |
 | `with_playwright` | `yes` | Browser tests, accessibility checks, security specs; `web` requires it |
 | `with_python` | `no` | Adds Python 3.12 + uv to the shell, for data scripts |
@@ -346,16 +344,15 @@ keeps the old `src/` and `tests/`.
 
 Do these once per project. They make the agent safe to use and the main branch impossible to break silently.
 
-### 5.1 Open the project and check the sandbox
+### 5.1 Open the project and start the agent
 
 ```console
 $ cd ~/dev/my-app          # direnv loads the Nix shell automatically (the first time takes a while)
-$ claude
+$ opencode
 ```
 
-Inside Claude Code, type `/sandbox` and check that the **Dependencies** tab is green (bubblewrap and socat). The
-sandbox keeps the agent's shell commands inside the project folder and off the network, except for package
-registries.
+OpenCode applies the rules in `opencode.jsonc`: installs, pushes and destructive commands ask; secrets are
+read-denied. OpenCode's shell runs with your user's authority, so approve commands deliberately.
 
 ### 5.2 Put the project on GitHub
 
@@ -445,7 +442,7 @@ my-app/
 ├── messages/          UI text per language (en.json, de.json)
 ├── content/posts/     blog posts in MDX
 ├── docs/              PLAYBOOK, ADRs (decisions/), runbooks, services
-├── .claude/           agent policy: settings, hooks, rules, skills, the reviewer subagent
+├── .opencode/          agent adapter: /check command, reviewer subagent, skills; opencode.jsonc is the permission policy
 ├── justfile           all commands (`just check`, `just db-up`, …)
 ├── flake.nix          the toolchain
 └── openapi.json       the API description (generated, committed)
@@ -477,7 +474,7 @@ If you or the agent break one of these rules, `just arch` (part of `just check`)
 
 ### Who owns which file
 
-- **The template owns** the tooling: `flake.nix`, `justfile`, lint configs, `.github/workflows/`, `.claude/`. A template
+- **The template owns** the tooling: `flake.nix`, `justfile`, lint configs, `.github/workflows/`, `.opencode/`, `opencode.jsonc`. A template
   update rewrites these.
 - **You own** your code and content: `src/**`, `tests/**`, `migrations/**`, `README.md`, `docs/decisions/*.md`,
   messages, content, flags, and the lock files. A template update never touches them.
@@ -515,7 +512,7 @@ Stop the database when you are done: `just db-down` (the data stays in `.data/pg
 | `pnpm env:example` | After adding a setting to `src/env.ts`: rewrite `.env.example` |
 | `just mail` | Start Mailpit; then run `MAILPIT_URL=http://127.0.0.1:8025 pnpm dev` and open http://127.0.0.1:8025 to read every email the app sends |
 | `just load` | A k6 load test against a local production build |
-| `just doctor` | Something feels off with versions: checks pnpm, Node, Playwright, Postgres, Claude Code |
+| `just doctor` | Something feels off with versions: checks pnpm, Node, Playwright, Postgres, OpenCode |
 
 ### Running only part of the gate
 
@@ -539,13 +536,13 @@ Stop the database when you are done: `just db-down` (the data stays in `.data/pg
 
 ### Start it the right way
 
-The template renders an adapter for the AI coding agent you chose at creation time (the `harness` answer:
-`claude`, `opencode`, or `both`). Every project also has `AGENTS.md` — the short, harness-neutral brief every
-agent reads first. Start the agent **from inside the project folder**, in two commands:
+The template renders one agent adapter: OpenCode V2 (`.opencode/`, `opencode.jsonc`). Every project also has
+`AGENTS.md` — the short brief every agent reads first. Start the agent **from inside the project folder**, in two
+commands:
 
 ```console
 $ cd ~/dev/my-app
-$ claude            # Claude Code — or: opencode
+$ opencode
 ```
 
 Type them as two commands: bash's direnv hook loads the project's shell when the next prompt appears, so in one
@@ -554,12 +551,9 @@ line (`cd ~/dev/my-app && claude`) the agent would start outside the project's N
 Always start it **inside the project's shell** (direnv does this for you; without direnv use
 `nix develop -c claude` or `nix develop -c opencode`).
 
-- **Claude Code** runs the project's hooks: the guard (blocks dangerous commands), the install checker (blocks
-  hallucinated packages) and the **Stop hook**, which runs `just check` when the agent wants to finish and holds
-  its turn open until the gate is green (at most four tries, then it stops and says `UNVERIFIED`).
-- **OpenCode** reads `AGENTS.md` natively and enforces the same permission posture through `opencode.jsonc`. It
-  has no Stop hook, so nothing forces the gate for you: end every task by running `just check` yourself (the
-  `/check` command shipped in `.opencode/command/` does exactly that).
+- **OpenCode** reads `AGENTS.md` natively and applies the permission rules in `opencode.jsonc`. It has no Stop
+  hook, so nothing forces the gate for you: end every task by running `just check` yourself (the `/check`
+  command shipped in `.opencode/command/` does exactly that).
 
 ### What the agent may and may not do
 
@@ -569,11 +563,9 @@ The same posture in both adapters:
 | --- | --- |
 | **can do without asking** | Edit source files, run `just check`/`just test`/`just lint`, `pnpm exec vitest …`, `git add`, `git commit`, `git diff` |
 | **must ask you first** | Add or update packages (`pnpm add`), edit `package.json`, `migrations/`, `flags/`, `scripts/`, lint and build configs, `.dependency-cruiser.cjs`, run `dbmate`/`psql`, `git push`, create or merge pull requests |
-| **is never allowed** | Read `.env` files or `secrets/`, read your `~/.ssh`, edit `.github/workflows/`, lock files, `lefthook.yml` or its own adapter settings and hooks (`.claude/`, `opencode.jsonc`), `curl`/`wget` |
+| **is never allowed** | Read `.env` files or `secrets/`, read your `~/.ssh`, edit `.github/workflows/`, lock files, `lefthook.yml` or its own adapter settings (`opencode.jsonc`, `.opencode/`), `curl`/`wget` |
 
-For Claude Code this lives in `.claude/settings.json` (plus the sandbox); for OpenCode in `opencode.jsonc`. The
-`verify-install` hook (Claude) and the deny list (both) also refuse packages the project does not use on purpose
-(Next.js, Prisma, Drizzle, Redis, Clerk, …) and say what to use instead (ADR 0002).
+These rules live in `opencode.jsonc` (OpenCode V2 permission rules). The pre-install registry check was not ported (ADR 0005); ADR 0002 still lists the packages the project does not use.
 
 If you really want the agent to change its own settings or hooks, start Claude with
 `ALLOW_CLAUDE_CONFIG_CHANGES=1 claude`, make the change, then restart normally.
@@ -600,7 +592,7 @@ write the spec, then write it to plans/pin-notes.md with the acceptance tests an
 the files you expect to touch. Don't write code yet.
 ```
 
-Read and fix the plan. Then start a **fresh** session (`/clear` in Claude Code; a new session in OpenCode) and:
+Read and fix the plan. Then start a **fresh** session and:
 
 ```text
 Implement plans/pin-notes.md. Follow it exactly; if something in it is wrong,
@@ -608,7 +600,7 @@ stop and tell me instead of improvising.
 ```
 
 **Tier C: risky or multi-session (database, auth, payments, public API).** Same as Tier B, plus: work in a
-separate worktree or branch (`claude --worktree pin-notes`), use plan mode, and write an ADR before changing a
+separate worktree or branch, use plan mode, and write an ADR before changing a
 boundary. For the full pipeline view of Tier B and C, see chapter 10.
 
 ### The loop for every task
@@ -617,9 +609,8 @@ boundary. For the full pipeline view of Tier B and C, see chapter 10.
    questions if something is missing". Drip-feeding requirements over many messages costs much more.
 2. **Implement:** watch the first minute. Press Esc as soon as it goes the wrong way. After two failed corrections,
    start a fresh session and rewrite the brief.
-3. **Verify:** Claude Code's Stop hook runs `just check` for you; in OpenCode, run it yourself. Ask for evidence:
-   "paste the last lines of `just check`".
-4. **Review:** `/code-review low` (Claude Code), then the reviewer subagent:
+3. **Verify:** run `just check` yourself. Ask for evidence: "paste the last lines of `just check`".
+4. **Review:** the reviewer subagent:
 
    ```text
    Use the reviewer subagent to compare this diff with plans/pin-notes.md:
@@ -637,10 +628,10 @@ boundary. For the full pipeline view of Tier B and C, see chapter 10.
 
 | Bad | Better |
 | --- | --- |
-| "Add notes" | "Add private notes per user: a `notes` table, `GET/POST /api/v1/notes`, `DELETE /api/v1/notes/{id}`, a `/notes` page. Follow `.claude/rules/modules.md` (a module in `src/modules/notes`). Acceptance: an e2e test signs up, adds and deletes a note." |
+| "Add notes" | "Add private notes per user: a `notes` table, `GET/POST /api/v1/notes`, `DELETE /api/v1/notes/{id}`, a `/notes` page. Follow `docs/agent-rules/modules.md` (a module in `src/modules/notes`). Acceptance: an e2e test signs up, adds and deletes a note." |
 | "Fix the tests" | "`just test` fails in src/modules/notes/routes.test.ts with 'expected 404, got 500'. Find out why; don't change the test unless the test is wrong, and tell me which." |
 | "Make it faster" | "`GET /api/v1/notes` takes 400 ms with 10 000 notes (see the k6 run below). Find the cause with EXPLAIN and fix it with a migration if an index is missing." |
-| "Use Redux and Prisma" | (Don't. Prisma is refused by the install hook; TanStack Query already manages server state. Read ADR 0002 first.) |
+| "Use Redux and Prisma" | (Don't. Prisma is not used on purpose; TanStack Query already manages server state. Read ADR 0002 first.) |
 | A long generic "architecture prompt" (a `/config` folder, an event bus, fallback defaults) | Nothing: the structure is already enforced. ADR 0002 "Patterns not used, on purpose" explains why those three would make things worse |
 
 ### The tools that ship with every project
@@ -654,9 +645,7 @@ boundary. For the full pipeline view of Tier B and C, see chapter 10.
 | `/release` | Cuts a release on a clean, green `main` (chapter 16) |
 | `/study-reference <dir> [feature]` | Studies another repository read-only and writes a spec (chapter 13.11) |
 | reviewer subagent | "Use the reviewer subagent to compare the diff with plans/x.md" (read-only: give it the diff or the plan path) |
-| `/code-review low` | A quick correctness review of the current diff |
-| `scripts/agent-run.sh` | One unattended, budget-capped agent run with JSON validation (chapter 21) |
-| `.claude/rules/*.md` | Loaded automatically when the agent touches matching files (API, migrations, tests, modules, UI) |
+| `docs/agent-rules/*.md` | Read on demand when the agent works on API, migrations, tests, modules or UI |
 
 ### When the agent fights a gate
 
@@ -672,7 +661,7 @@ boundary. For the full pipeline view of Tier B and C, see chapter 10.
 
 - One task per session; a fresh session between tasks is free.
 - Keep MCP servers off unless the task needs one.
-- Prefer path-scoped rules (`.claude/rules/`) and skills over adding lines to `AGENTS.md`.
+- Prefer `docs/agent-rules/` and skills over adding lines to `AGENTS.md`.
 - Pipe long command output through `scripts/offload-context.mjs` (`<command> 2>&1 | node scripts/offload-context.mjs build`):
   over 100 lines or 5 KiB it saves the full output to `.scratch/context-dumps/` and hands the agent a short summary
   plus the file path instead.
@@ -773,7 +762,7 @@ built; the scratchpad holds nothing; nothing rotting, nothing bloating the next 
 
 Once a month, run `just metrics` (it prints commits per month from git history) and fill one row of
 `docs/metrics.md`: first-pass CI rate (how often a PR went green without fixes), review-rework ratio (how much of
-a review was "change this back"), and cost per merged change (your harness shows the spend). Ten minutes a month.
+a review was "change this back"), and cost per merged change (your provider dashboard shows the spend). Ten minutes a month.
 The numbers tell you whether the process is getting cheaper or driftier — throughput alone hides a growing
 review burden.
 
@@ -910,7 +899,7 @@ and the script says so and exits cleanly. The template never requires Beads.
 ### 11.4 Working in parallel
 
 When two open tasks touch **disjoint files** (say T001 the migration and, in another feature, a docs task), you
-can run them in parallel lanes: one agent session per worktree (`claude --worktree <slug>`), each implementing
+can run them in parallel lanes: one agent session per worktree (a separate git worktree or branch), each implementing
 its own task, both ending in their own pull request. Keep it to two lanes until the merge pain teaches you
 otherwise; the gate, not hope, resolves the race.
 
@@ -933,7 +922,7 @@ Start with Tier B (chapter 8): an interview, then a plan. A complete brief looks
 ```text
 Feature: private notes for signed-in users.
 - Table `notes` (id uuid, user_id -> users, title, body, created_at), expand-only migration.
-- A feature module in src/modules/notes (follow .claude/rules/modules.md): domain.ts
+- A feature module in src/modules/notes (follow docs/agent-rules/modules.md): domain.ts
   (cleanTitle: trim, collapse whitespace, max 120 chars), schemas.ts, store.ts
   (every query scoped by user id), routes.ts, index.ts.
 - Routes: GET /api/v1/notes, POST /api/v1/notes, DELETE /api/v1/notes/{id}; all use
@@ -2308,8 +2297,9 @@ What protects you:
   because most malicious releases are caught within days. For an urgent security release, add the **exact** version
   to `minimumReleaseAgeExclude` with a comment saying why and when to remove it.
 - **Install scripts:** packages may not run install scripts unless listed in `allowBuilds` (`strictDepBuilds: true`).
-- **Banned packages:** the install hook refuses Next.js, Prisma, Drizzle, Redis/Valkey, Meilisearch, Storybook,
-  Turborepo/Nx, Inngest/Trigger.dev, Unleash and Clerk (ADR 0002 says what to use instead).
+- **Banned packages (policy):** do not add Next.js, Prisma, Drizzle, Redis/Valkey, Meilisearch, Storybook,
+  Turborepo/Nx, Inngest/Trigger.dev, Unleash or Clerk (ADR 0002 says what to use instead). The pre-install hook that
+  enforced this was not ported to OpenCode (ADR 0005); dependency-cruiser still forbids importing them.
 - **Licences:** `just licenses` (in `just ci`) fails on any production dependency outside the allowlist.
 - **Dead dependencies:** knip fails on packages you no longer import.
 
@@ -2321,10 +2311,9 @@ Prisma, Clerk: all refused here), their licence problems and their unknown secur
 ```console
 $ git clone --depth 1 https://github.com/someone/some-app ~/refs/some-app   # outside your project
 $ cd ~/dev/my-app
-$ claude --add-dir ~/refs/some-app
 ```
 
-Inside Claude:
+Inside OpenCode (reading the reference asks for `external_directory` permission):
 
 ```text
 /study-reference ~/refs/some-app
@@ -2591,7 +2580,7 @@ and the web bundle is loaded (readiness). Point your uptime monitor at both.
 
 - Every pull request that changes behaviour adds a **changeset** (`pnpm changeset`), a short Markdown file saying
   what changed for users (see 9.15).
-- To cut a release, on a clean `main` whose CI is green, type `/release` in Claude Code. It runs
+- To cut a release, on a clean `main` whose CI is green, type `/release` in OpenCode. It runs
   `pnpm changeset version` (bumps the version and writes `CHANGELOG.md` from the changesets), commits, tags
   `v<version>` and pushes the tag (you confirm the push).
 - Deployment does not wait for a release: every push to `main` deploys (once switched on). A release names a version
@@ -2673,7 +2662,7 @@ $ git status                                   # review the diff
 
 ### What an update can and cannot change
 
-An update rewrites the **template-owned** files (flake, justfile, lint configs, workflows, `.claude/`, `.opencode/`).
+An update rewrites the **template-owned** files (flake, justfile, lint configs, workflows, `.opencode/`, `opencode.jsonc`).
 It never changes a file of **yours** that already exists (`src/**`, `tests/**`, `migrations/**`, `README.md`, ADRs,
 messages, content, flags, lock files), because it cannot know how you changed it; it only adds the template's new
 files there. When a release changes code you own, its CHANGELOG entry says **"Manual upgrade from vX"** and a guide
@@ -2719,8 +2708,8 @@ $ nix develop .#quiet -c just check
 ```
 
 Repeat for the other answer sets (`default-service`, `web-full`, `web-polar-node24`, `no-playwright-node24`,
-`python-scoped`, `service-opencode`) when your change could affect them. Run them one at a time: each gate is heavy
-on memory. The `template-test` workflow runs all seven, plus `just ci`, `just e2e`, a Docker build and an update from
+`python-scoped`) when your change could affect them. Run them one at a time: each gate is heavy
+on memory. The `template-test` workflow runs all six, plus `just ci`, `just e2e`, a Docker build and an update from
 the previous tag, on every pull request.
 
 ### Rules that keep updates safe
@@ -2773,8 +2762,7 @@ the previous tag, on every pull request.
 
 | You see | Fix |
 | --- | --- |
-| Every tool call blocked by `guard.sh` | Start Claude Code from the project shell (`cd` into the project with direnv, or `nix develop -c claude`) |
-| `/sandbox` shows red dependencies | You are not in the project shell; bubblewrap and socat come from the flake |
+| A permission prompt repeats | Approve it once, or add a narrow rule to `opencode.jsonc`; never widen an allow rule to `*` |
 | `just doctor` fails on a version | Do not change versions by hand. Leave and re-enter the folder (direnv reloads), or run `nix develop` |
 | Port 54329 or 3000 already in use | `just db-down`, or stop the other `pnpm dev` |
 | A test complains about Postgres right after you killed a run | Leftover throwaway clusters: `pgrep -fa "postgres -D"` shows them; stop the ones under `/tmp/nix-shell.*` |
@@ -2796,18 +2784,14 @@ Some work should not need you watching: batch migrations overnight, a nightly re
 dependency bump. The template ships the pieces for running the agent **unattended** — with a budget, inside a
 sandbox, in CI — and for measuring whether that is actually working.
 
-### 21.2 `scripts/agent-run.sh` — one unattended run
+### 21.2 Unattended runs
 
 ```console
-$ nix develop .#quiet -c bash scripts/agent-run.sh --max-budget-usd 5 \
-    "Run just check on the current tree. Fix only what is red. Paste the last lines of the run as evidence."
+$ opencode run "Run just check on the current tree. Fix only what is red. Paste the last lines of the run as evidence."
 ```
 
-What it does: runs `claude --bare -p` (no hooks, skills, plugins or `CLAUDE.md` — the repository's own settings
-files still apply), validates that the output parses as JSON, and fails when it does not. `--schema` (optional)
-hands Claude a JSON schema to constrain the answer. Run it inside the dev shell or a container — **never on your
-host** (chapter 15.4): an unattended agent gets the same deny list and sandbox as any other run, plus a hard
-budget.
+There is no shipped budget wrapper: bound the task in the prompt (state what done means and what not to touch),
+run it in CI or a container rather than on your host, and run `just check` afterwards before you use the result.
 
 ### 21.3 `gate-flake-rate.yml` — is the gate trustworthy?
 
@@ -2860,9 +2844,8 @@ together: throughput alone rewards what inflates review burden.
 | **expand / contract** | Database changes in two releases: first add, later remove |
 | **flag / kill switch** | A switch in `flags/flags.json` that turns a feature (or all writes) off without a deploy |
 | **gate** | `just check`: the set of checks that decides when work is done |
-| **harness** | The AI coding agent and its adapter: Claude Code (`.claude/`), OpenCode (`.opencode/`), or both |
 | **Hono** | The web server framework for the API |
-| **hook (Claude Code)** | A script Claude Code runs before or after tool calls; `gates.sh` runs the gate when the agent stops |
+| **OpenCode** | The AI coding agent and the only harness the template renders (`.opencode/`, `opencode.jsonc`) |
 | **just** | The command runner; `justfile` lists the commands |
 | **knowledge layer** | The four files that outlive a session: `docs/glossary.md`, `docs/registry.md`, `docs/learnings.md`, `docs/metrics.md` |
 | **mediator contract** | The rule that every pipeline ends in `plans/<slug>/{spec,plan,tasks}.md` — the same three files whichever way you briefed it |
@@ -2885,7 +2868,7 @@ together: throughput alone rewards what inflates review burden.
 | **Result** | A return value that is either `ok(value)` or `err(error)` (neverthrow), used for expected failures |
 | **scratchpad** | `.scratch/pipelines/<slug>/`: the git-ignored, temporary workspace of a pipeline, deleted by `just prune-scratch` |
 | **scope tier** | Who may use a registry piece: `GLOBAL` < `ARCHETYPE:<name>` < `FEATURE:<name>` < `ATOM` |
-| **sandbox** | Claude Code's isolation of shell commands (bubblewrap on Linux) |
+| **permission rule** | An entry in `opencode.jsonc` (`permissions` array) that allows, asks or denies an action on a resource |
 | **SSE** | Server-Sent Events: a one-way live stream from server to browser |
 | **task graph** | The `dep:`-linked task list in `plans/<slug>/tasks.md`; `just sync-tasks` prints it in dependency order |
 | **TanStack Start** | The React framework for the web pages (server-side rendering) |

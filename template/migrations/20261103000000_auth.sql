@@ -1,6 +1,6 @@
 -- migrate:up
 -- better-auth core schema (users, sessions, accounts, verifications), mapped to plural snake_case names in
--- src/infra/auth.ts. Expand-only (.claude/rules/migrations.md): a later change adds, never drops or renames.
+-- src/infra/auth.ts. Expand-only (docs/agent-rules/migrations.md): a later change adds, never drops or renames.
 SET lock_timeout = '5s';
 SET statement_timeout = '60s';
 

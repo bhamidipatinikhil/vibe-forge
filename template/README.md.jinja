@@ -17,7 +17,7 @@ traces to any OTLP collector.
 ## Quick start
 
 ```sh
-direnv allow                      # nix-direnv loads the toolchain: Node {{ node_major }}, pnpm, just, Postgres 18, scanners, Claude Code
+direnv allow                      # nix-direnv loads the toolchain: Node {{ node_major }}, pnpm, just, Postgres 18, scanners
 nix develop                       # only if you do not use direnv
 pnpm install --frozen-lockfile    # pnpm-lock.yaml was committed on day one by new-project.sh; every later install is frozen
 just check                        # the one gate; must be green before the first prompt (tests start their own Postgres)
@@ -25,7 +25,7 @@ just db-up                        # a local Postgres on 127.0.0.1:54329 with the
 pnpm dev                          # http://127.0.0.1:3000{% if kind == 'web' %} (Vite HMR for the UI, restart on server changes){% else %} in watch mode{% endif %}
 ```
 
-Then open `claude`, run `/sandbox` once and confirm the Dependencies tab is green.
+Then open `opencode` from the dev shell.
 
 ## Commands
 
@@ -48,7 +48,7 @@ Everything runs inside the Nix shell (direnv loads it). `just` alone runs `check
 | `just db-up` / `db-down` / `db-migrate` / `db-new <name>` | The local database; `db-migrate` applies new migrations and regenerates `db/schema.sql` and `src/infra/db/schema.gen.ts`. |
 | `just mail` | Mailpit on http://127.0.0.1:8025; run the app with `MAILPIT_URL=http://127.0.0.1:8025` to see every email it sends. |
 | `just load` | k6 smoke test (`tests/load/smoke.js`) against a local build, or `BASE_URL`. |
-| `just doctor` | Version agreement: pnpm vs `packageManager`, Node vs `$NODE_MAJOR`{% if with_playwright %}, Playwright vs the Nix driver{% endif %}, Postgres 18, `claude --version`. |
+| `just doctor` | Version agreement: pnpm vs `packageManager`, Node vs `$NODE_MAJOR`{% if with_playwright %}, Playwright vs the Nix driver{% endif %}, Postgres 18, `opencode --version`. |
 
 Package scripts: `pnpm dev`, `pnpm build` then `pnpm start` (production, `dist/`), `pnpm test`, `pnpm openapi`
 (regenerate `openapi.json`), `pnpm env:example` (regenerate `.env.example` from `src/env.ts`).
@@ -70,7 +70,7 @@ op run --env-file=.env.op -- pnpm dev            # 1Password CLI: op:// referenc
 ```
 
 Locally nothing is required: every key has a development default (the database is `just db-up`'s). The agent is
-denied `Read(.env*)` and `Read(secrets/**)` in its adapter config ({% if harness in ['claude', 'both'] %}`.claude/settings.json`{% endif %}{% if harness in ['opencode', 'both'] %}{% if harness == 'both' %} and {% endif %}`opencode.jsonc`{% endif %}), and lefthook refuses to commit `.env*`,
+denied `Read(.env*)` and `Read(secrets/**)` in `opencode.jsonc`, and lefthook refuses to commit `.env*`,
 `*.pem` and `*.key` files.
 
 ## Layout

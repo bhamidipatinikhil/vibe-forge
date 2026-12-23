@@ -16,7 +16,7 @@ agent (or a person) does not quietly add them.
 ## Decision
 
 **Environment and agent.** Nix flake + nix-direnv (Node {{ node_major }}, pnpm 11, just, lefthook), Copier for template
-updates, Claude Code pinned in the flake with its bubblewrap/socat sandbox, git, gh, jq, ripgrep, fd. The shell also
+updates, OpenCode as the agent harness (from your PATH), git, gh, jq, ripgrep, fd. The shell also
 carries Postgres 18 (local and test database), dbmate (migrations), Squawk (migration lint), oasdiff (breaking API
 changes; from the nixos-unstable input until nixos-26.05 has it), sops + age (secrets), Mailpit (local mail) and k6
 (load tests).
@@ -48,8 +48,7 @@ the server as OpenTelemetry metrics, and `@sentry/react`.
 templates){% endif %}; ast-grep rules
 (including the ban on TanStack Start server functions and server routes: every endpoint stays visible to OpenAPI,
 the access matrix and Schemathesis). Vitest with coverage{% if kind == 'web' %} and browser mode for components{% endif %}, fast-check, MSW, Stryker; knip,
-jscpd, dependency-cruiser, Playwright + axe{% if kind == 'web' %}, size-limit and Lighthouse CI{% endif %}; commitlint; shellcheck and tests for the
-Claude hooks; `--check` generators for `openapi.json`, `.env.example`, `db/schema.sql` and the database types.
+jscpd, dependency-cruiser, Playwright + axe{% if kind == 'web' %}, size-limit and Lighthouse CI{% endif %}; commitlint; shellcheck; `--check` generators for `openapi.json`, `.env.example`, `db/schema.sql` and the database types.
 
 **Security and supply chain.** Semgrep, CodeQL, gitleaks, TruffleHog; OSV-Scanner, Grype + cdxgen (SBOM), Socket
 Firewall, `npm audit signatures`, dependency-review, Renovate; zizmor and harden-runner; Schemathesis, ZAP baseline,
@@ -88,7 +87,7 @@ template-update PR.
 
 ### Not using, on purpose
 
-The install hook (`.claude/hooks/verify-install.sh`) denies these packages and dependency-cruiser forbids importing
+The install policy asks before adding dependencies and CI scans them (OSV, Socket, SBOM); dependency-cruiser forbids importing
 them. Changing that is a human decision: write a new ADR, then install by hand.
 
 | Not using | Why | Use instead |

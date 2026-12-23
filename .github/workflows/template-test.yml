@@ -25,7 +25,7 @@ on:
     branches: [main]
     tags: ["v*"]
   schedule:
-    - cron: "0 6 * * 1"          # weekly: catches rot from nixpkgs/npm/Claude Code drift
+    - cron: "0 6 * * 1"          # weekly: catches rot from nixpkgs/npm/tool drift
   workflow_dispatch:
 permissions: {}
 concurrency:
@@ -41,7 +41,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        answers: [default-web, default-service, web-full, web-polar-node24, no-playwright-node24, python-scoped, service-opencode]
+        answers: [default-web, default-service, web-full, web-polar-node24, no-playwright-node24, python-scoped]
     env:
       ANSWERS: ${{ matrix.answers }}
     steps:

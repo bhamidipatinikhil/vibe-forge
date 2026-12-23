@@ -4,6 +4,21 @@ Versions follow PEP 440 and are git tags prefixed with `v` (Copier sorts templat
 Generated projects move between versions with `copier update`; entries that rename or remove template files
 must come with a `_migrations` entry in `copier.yml`.
 
+## Unreleased
+
+- **OpenCode is the only harness.** The `harness` question and the Claude Code adapter (`.claude/`, `CLAUDE.md`, its
+  hooks, settings, rules, skills and reviewer agent) are removed. The OpenCode adapter now lives in `.opencode/`
+  (the `/check` command, the reviewer subagent, both skills) with `opencode.jsonc` as the single permission source
+  (V2 `permissions` array). Agent rules moved to `docs/agent-rules/` and are indexed from `AGENTS.md`. A
+  `_migrations` entry backs up an existing `.claude/` and `CLAUDE.md` to `*.bak` on update. ADR 0005 records the
+  trade-offs (no Stop hook, no dynamic pre-install registry check).
+- **Beads mirror fixed**: `just sync-tasks --bd` now creates issues with real titles, descriptions and external
+  refs, deduplicates against all existing issues (closed included), and reports failures instead of swallowing
+  them; `just ready` shows the unblocked queue.
+- **Update path**: `template-test.yml` fails when no previous `v*` tag exists instead of silently skipping the
+  update check.
+- Removed the expired `minimumReleaseAgeExclude` for better-auth 1.7.15.
+
 ## 0.1.0 (2026-11-12)
 
 First release of vibe-forge: the enforced substrate of vibe-template (approach-2) combined with the knowledge

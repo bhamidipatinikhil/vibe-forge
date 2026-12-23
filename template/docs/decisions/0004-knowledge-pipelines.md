@@ -27,11 +27,11 @@ updates) but no answer for intent communication, knowledge persistence between s
    named) is avoided; the tier table (A/B/C) right-sizes process instead. The task DAG is optional: markdown tasks
    are canonical, `scripts/sync-tasks.mjs --bd` creates missing Beads issues only when installed (markdown owns
    the text, Beads owns execution state; it never closes or deletes) and `just ready` shows the unblocked queue.
-4. **Harness neutrality.** Neither source approach may lock the template to one agent CLI. `AGENTS.md` is the
-   canonical brief; `.claude/` and `.opencode/` are thin adapters rendered by the `harness` answer; every gate is a
-   `just` recipe so the definition of "done" is identical for any harness and for humans. Claude Code keeps the
-   deeper integration (Stop-hook gate enforcement, sandbox, plugins); the OpenCode adapter ships the permission
-   posture and documents that its gate enforcement is `just check` plus lefthook, not a Stop hook.
+4. **OpenCode is the only harness.** `AGENTS.md` is the canonical brief; `.opencode/` and `opencode.jsonc` are
+   its adapter; every gate is a `just` recipe so the definition of "done" is identical for the agent and for
+   humans. OpenCode V2 has no Stop hook, so gate enforcement is `just check` plus lefthook plus CI, not a
+   turn-blocking hook; the dynamic install check (registry existence and package age) is covered by CI and the
+   pnpm release-age policy instead of a pre-tool hook. The permission posture is in `opencode.jsonc`.
 5. **The process itself is measured.** `docs/metrics.md` ships with the template (commits, first-pass CI rate,
    review-rework ratio, $ per merged change), `scripts/agent-run.sh` makes unattended runs parse-safe, and the
    template's CI gains a gate-flake-rate check and a budget-capped golden-prompt smoke — an acceptance test for the
@@ -39,8 +39,8 @@ updates) but no answer for intent communication, knowledge persistence between s
 
 ## Consequences
 
-- Two adapter surfaces must be maintained; mitigated by keeping them thin and by the render matrix (the
-  `service-opencode` answer set exercises the OpenCode-only path in CI).
+- One adapter surface is maintained (OpenCode); `AGENTS.md` stays portable so another harness can be added as a
+  thin adapter later, without changing the gates.
 - Knowledge files can drift; mitigated by `docs-drift.sh` (AGENTS.md ≤ 60 lines is enforced), the `just distill`
   approval gate and the quarterly audit ritual.
 - The golden-prompt smoke costs real tokens; it is weekly, manual-trigger by default, budget-capped, and skipped

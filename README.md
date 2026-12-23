@@ -2,9 +2,8 @@
 
 A [Copier](https://copier.readthedocs.io/) template for "vibe coding" projects on NixOS: one `copier.yml`, a
 `template/` tree and a short `new-project.sh`. Every generated project is a Nix flake (`template/flake.nix.jinja`
-pins Node, pnpm, Postgres 18, dbmate, Squawk, oasdiff, sops/age, Mailpit, k6, Playwright's Chromium, Claude Code and
-the security scanners in `flake.lock`), ships a single `just check` quality gate wired into lefthook, Claude Code
-hooks and CI, and records `.copier-answers.yml` so that `copier update` can carry it forward when this template
+pins Node, pnpm, Postgres 18, dbmate, Squawk, oasdiff, sops/age, Mailpit, k6, Playwright's Chromium and
+the security scanners in `flake.lock`), ships a single `just check` quality gate wired into lefthook and CI, and records `.copier-answers.yml` so that `copier update` can carry it forward when this template
 changes.
 
 Two kinds are implemented. **`web`** (the default) is a TanStack Start (React 19, SSR) app served by a Hono API in
@@ -18,7 +17,7 @@ only how to use, test and release the template.
 
 **New here?** Read [COMPLETE_GUIDE.md](COMPLETE_GUIDE.md). In plain words and with many examples, it walks through:
 - setting up your machine, releasing the template and creating a project;
-- working with Claude Code;
+- working with OpenCode;
 - a complete feature built from start to finish (verified with `just check` and `just e2e`);
 - recipes, testing, secrets, deployment, incidents, updates and troubleshooting.
 
@@ -33,7 +32,7 @@ possible. Always go through `new-project.sh` (or `copier copy` directly).
 - `git` (Copier reads the template's tags and writes the first commit of every project).
 - Network access on first use: `nix run github:NixOS/nixpkgs/nixos-26.05#copier`, the nixpkgs tarballs, the npm
   registry for the first `pnpm install`.
-- Nothing else: pnpm, Node, just, lefthook, Playwright, Claude Code and the scanners come from the generated project's flake.
+- Nothing else: pnpm, Node, just, lefthook, Playwright and the scanners come from the generated project's flake.
 
 ## One-time setup: make this repository a versioned, reachable template
 
@@ -72,7 +71,6 @@ Copier asks the questions declared in `copier.yml`; every answer is recorded in 
 | `github_owner` | str | (required) | GitHub user or org, written into `.github/CODEOWNERS` |
 | `npm_scope` | str | `""` | npm scope without the `@`; empty for an unscoped package name |
 | `kind` | choice | `web` | `web` (TanStack Start inside Hono) or `service` (Hono + Zod OpenAPI only); both carry the backend layers. `library` is listed but disabled, and rejected for `--data` too ("not implemented in this version") |
-| `harness` | choice | `both` | Agent adapter(s) to render: `claude` (`.claude/`, `CLAUDE.md`), `opencode` (`.opencode/command/`, root `opencode.jsonc`) or `both`. `AGENTS.md` is the shared brief; the gates are the same `just check` |
 | `node_major` | int | `26` | `26` = Active LTS since 2026-10-28, `24` = Maintenance LTS (flake + `engines` + Docker base image) |
 | `with_playwright` | bool | `true` | Playwright + axe e2e/security/smoke specs and the Nix-provided Chromium; `kind=web` requires it (Vitest browser mode, e2e and Lighthouse use that Chromium) |
 | `with_python` | bool | `false` | `python312` + `uv` with `UV_PYTHON` pinned to the Nix interpreter |
@@ -173,7 +171,7 @@ git status                       # review the diff and any *.rej files, re-lock 
 - Always keep `--vcs-ref main`. Without it Copier goes to the newest release tag instead, which is older than the
   project's `main` commit, and stops with "You are downgrading from 0.1.0.post2.dev0+c17a61b to 0.1.0. Downgrades are
   not supported."
-- Template-owned files (flake, justfile, lefthook, lint configs, `.github/workflows/*`, `.claude/*`) are synced.
+- Template-owned files (flake, justfile, lefthook, lint configs, `.github/workflows/*`, `.opencode/*`, `opencode.jsonc`) are synced.
   Project-owned files are listed in `_skip_if_exists` in `copier.yml` (`README.md`, `docs/decisions/*.md`, `src/**`,
   `tests/**`, `migrations/**`, `pnpm-lock.yaml`, `flake.lock`): they are created once and never touched by an
   update. The two lock files are shipped by the template but owned by the project from day one (Renovate and humans
@@ -250,7 +248,7 @@ Every commit pushed to `main` reaches the projects with their next update, so `m
 ## How the template tests itself
 
 `.github/workflows/template-test.yml` runs on every PR, on pushes to `main` and `v*` tags, weekly (Monday 06:00 UTC,
-catching nixpkgs/npm/Claude Code drift) and on demand:
+catching nixpkgs/npm/tool drift) and on demand:
 
 - **generate-and-gate**, a matrix over `tests/answers/*.yml`: `default-web` (the lockfile-defining default),
   `default-service`, `web-full` (Razorpay, the Claude summarizer, charts, rich text, Python and a scoped package
@@ -321,8 +319,7 @@ vibe-forge/                      # git repo, tagged v0.1.0, v0.2.0 … (PEP 440)
 ├── copier.yml                      # questions + settings (_subdirectory: template, _skip_if_exists, _migrations)
 ├── new-project.sh                  # the whole per-project bootstrap
 ├── README.md  CHANGELOG.md  .gitignore  TREE.txt   # TREE.txt: every file of this repository, `find -type f | sort`
-├── tests/answers/{default-web,default-service,web-full,web-polar-node24,no-playwright-node24,python-scoped,
-│                  service-opencode}.yml
+├── tests/answers/{default-web,default-service,web-full,web-polar-node24,no-playwright-node24,python-scoped}.yml
 ├── .github/workflows/{template-test,gate-flake-rate,golden-prompt}.yml
 └── template/                       # rendered into every project; *.jinja files are templated, the rest copied verbatim
     ├── {{_copier_conf.answers_file}}.jinja        # becomes .copier-answers.yml
@@ -337,12 +334,9 @@ vibe-forge/                      # git repo, tagged v0.1.0, v0.2.0 … (PEP 440)
     ├── renovate.json  .changeset/{config.json,README.md}  CHANGELOG.md  .zap/rules.tsv  flags/flags.json
     ├── db/schema.sql  migrations/20261103000000_auth.sql   # generated from / applied by dbmate; the auth tables
     ├── .github/{CODEOWNERS.jinja, workflows/{ci,secpass,supply-chain,deploy,migrations,template-update}.yml}
-    ├── README.md.jinja  AGENTS.md.jinja  {% if harness in ['claude', 'both'] %}CLAUDE.md{% endif %}  REVIEW.md
-    │   {% if harness in ['opencode', 'both'] %}opencode.jsonc  .opencode/command/check.md{% endif %}
-    ├── {% if harness in ['claude', 'both'] %}.claude/{settings.json, ci-settings.json, hooks/{guard,guard-config,verify-install,gates,re-inject}.sh,
-    │            hooks/tests/hooks.test.ts, rules/{api.md.jinja,tests.md,migrations.md,modules.md.jinja,ui.md (web)},
-    │            agents/reviewer.md, skills/{release/SKILL.md,study-reference/SKILL.md.jinja},
-    │            security-patterns.json, claude-security-guidance.md}{% endif %}
+    ├── README.md.jinja  AGENTS.md.jinja  REVIEW.md  opencode.jsonc
+    │   .opencode/{command/check.md, agent/reviewer.md, skills/{release/SKILL.md,study-reference/SKILL.md.jinja}}
+    ├── docs/agent-rules/{api.md.jinja,tests.md,migrations.md,modules.md.jinja,ui.md (web)}
     ├── pipelines/{README.md, intent-driven.md, reference-study.md, telemetry-driven.md, _TEMPLATE.md}
     ├── docs/{PLAYBOOK.md.jinja, services.md.jinja, upgrading/ (.gitkeep), runbooks/rollback.md.jinja,
     │         glossary.md, learnings.md, metrics.md, registry.md (web),
@@ -381,11 +375,10 @@ answers change `package.json` (see Quick start), and listed in `_skip_if_exists`
 The enforced substrate (gates, security, CI/CD, updates) is vibe-template's; vibe-forge adds the layer it lacked,
 plus the elements neither earlier approach shipped. ADR 0004 records the reasoning.
 
-- **Harness adapters.** The `harness` answer renders `.claude/` (`claude`/`both`), `.opencode/command/` + a root
-  `opencode.jsonc` (`opencode`/`both`), or both (the default). `AGENTS.md` is the shared, harness-neutral brief; the gates are `just`
-  recipes, so "done" is identical for any harness. Claude Code keeps the deeper integration (the Stop-hook gate,
-  the sandbox, the plugins); the OpenCode adapter mirrors the permission posture and documents that its enforcement
-  is `just check` + lefthook (OpenCode has no Stop hook).
+- **OpenCode is the only harness.** `opencode.jsonc` holds the permission posture; `.opencode/` holds the `/check`
+  command, the reviewer subagent and the skills; `docs/agent-rules/` holds the language rules AGENTS.md indexes.
+  `AGENTS.md` is the canonical brief, and the gates are `just` recipes, so "done" is identical for the agent and
+  for humans. OpenCode V2 has no Stop hook: enforcement is `just check` + lefthook + CI.
 - **The knowledge layer.** `docs/glossary.md` (canonical terms), `docs/registry.md` (web only: the scoped component
   ledger, GLOBAL/ARCHETYPE/FEATURE/ATOM), `docs/learnings.md` (dated post-mortems; promote recurring lessons into
   AGENTS.md or a rule) and `docs/metrics.md` (the monthly process ledger, with `just metrics`). `docs-drift.sh`
@@ -399,11 +392,10 @@ plus the elements neither earlier approach shipped. ADR 0004 records the reasoni
   `plans/**/*.md`, prints a dependency-ordered queue (cycles are errors) and mirrors to Beads with `--bd` only when
   the `bd` CLI is installed; markdown stays canonical either way.
 - **Context hygiene.** `scripts/offload-context.mjs` keeps verbose command output out of the context window
-  (`.scratch/context-dumps/` + a compact summary); the `re-inject.sh` SessionStart hook adds active plans, glossary
-  size and the last gate status to the session context so task context survives `/clear` and compaction.
-- **Unattended runs.** `scripts/agent-run.sh` wraps `claude --bare -p` with a budget cap and validates the JSON
-  output parses.
-- **The template tests its own process.** `template-test.yml` renders a seventh answer set (`service-opencode`);
+  (`.scratch/context-dumps/` + a compact summary); `plans/`, the ADRs and `docs/glossary.md` keep task context
+  recoverable after a fresh session or compaction.
+- **Unattended runs.** `opencode run "<task>"` in CI or a container (see `docs/PLAYBOOK.md`); bound the task yourself and run the gate afterwards.
+- **The template tests its own process.** `template-test.yml` renders six answer sets;
   `gate-flake-rate.yml` (weekly) runs a fresh project's `just check` three times to catch gate flakiness;
   `golden-prompt.yml` (weekly, budget-capped, skipped without its secret) runs the documented worked-example brief
   unattended and requires the gate to be green afterwards.
@@ -453,7 +445,7 @@ Roadmap (declared but not generated yet):
 
 Judged against the 40-row metric table and the mechanism tree of the design report, strictly on the files under
 `template/` (every file was read; names were not trusted). **Implemented** means the enforced gate the report promised
-exists as a file that runs in `just check`, `just ci`, a Claude Code hook or a workflow; **Partial** names what the
+exists as a file that runs in `just check`, `just ci` or a workflow; **Partial** names what the
 report promised and the template does not yet contain; **Not implemented** means no file in the template covers the
 row. Where the report itself says the metric cannot be enforced (a model or process property), "Implemented" refers to
 the scaffolding it asked for. Tally: 18 implemented, 19 partial, 3 not implemented.
@@ -462,20 +454,19 @@ Live test outcome (this machine):
 - 2026-11-04: all six answer sets rendered, bootstrapped and passed `just check`, and `default-web` passed the full
   `just ci`. After the last changes (`requireSession`, `openApiPath`, the template-branch workflow), `default-web`
   rendered from the working tree passed the flake check, kept its lock files unchanged, and passed `just check`
-  (105 tests) and `just e2e` (37 tests). A seventh answer set (`service-opencode`, exercising the OpenCode-only
-  path) was added after this run; the other five have not run `just e2e` since.
+  (105 tests) and `just e2e` (37 tests). The harness adapter changes since then have not been re-run end to end.
 
 | # | Metric | Status | Where it lives, and what is missing |
 |---|---|---|---|
-| 1 | Security vulnerabilities (app-level) | Partial | Semgrep CE on staged files (`lefthook.yml` job `sast`) and in `just ci` (`justfile.jinja` recipe `sast`); `security-guidance` plugin with `.claude/security-patterns.json`; Hono secure-headers with an enforcing nonce CSP, body-limit and csrf (`src/app/security.ts.jinja`, tested in `src/app/security.test.ts`); better-auth with its origin check pinned on in tests too (`src/infra/auth.ts`); the authz suite (`tests/security/*`, `secpass.yml`). Missing: CodeQL `security-extended` is a GitHub setting (PLAYBOOK Day 0); no Postgres row-level security yet (every query is scoped in code). |
+| 1 | Security vulnerabilities (app-level) | Partial | Semgrep CE on staged files (`lefthook.yml` job `sast`) and in `just ci` (`justfile.jinja` recipe `sast`); Hono secure-headers with an enforcing nonce CSP, body-limit and csrf (`src/app/security.ts.jinja`, tested in `src/app/security.test.ts`); better-auth with its origin check pinned on in tests too (`src/infra/auth.ts`); the authz suite (`tests/security/*`, `secpass.yml`). Missing: CodeQL `security-extended` is a GitHub setting (PLAYBOOK Day 0); no Postgres row-level security yet (every query is scoped in code). |
 | 2 | Security hardening / secpass@1 | Partial | `secpass.yml` runs the app in production mode on a throwaway migrated Postgres and defines secpass@1: `authz-e2e` (Playwright ASVS V8: every documented operation is in `access-matrix.ts`, every anonymous status is pinned, `GET /api/v1/me` proves an authenticated route rejects anonymous callers), `api-fuzz` (Schemathesis, `not_a_server_error`), `zap-baseline`, `nuclei-nightly`. Missing: role-matrix and IDOR cases need roles and per-user resources, which the scaffold does not have yet. |
-| 3 | Secrets & credential exposure | Implemented | gitleaks on staged changes and a `no-secret-files` job (`lefthook.yml`); gitleaks + TruffleHog `--results=verified,unknown --fail` over the history (`justfile.jinja` recipe `secrets`, in `just ci`); `deny Read(.env)`, `Read(.env.*)`, `Read(secrets/**)`, key files and `~/.ssh` etc. (`.claude/settings.json`, `.claude/ci-settings.json`); `guard.sh` blocks `cat .env`, `sops -d` and inline interpreters over `secrets/`; sandbox `denyRead` + `credentials.files/envVars` scrub; t3-env schema (`src/env.ts.jinja`, server side only); sops/op injection documented in `.envrc`, the generated `.env.example` (`scripts/env-example.ts.jinja`, checked by `just env-check`), `README.md.jinja`. GitHub push protection is a repository setting (on by default for public repositories), not a file. |
+| 3 | Secrets & credential exposure | Implemented | gitleaks on staged changes and a `no-secret-files` job (`lefthook.yml`); gitleaks + TruffleHog `--results=verified,unknown --fail` over the history (`justfile.jinja` recipe `secrets`, in `just ci`); read-deny on `.env*`, `secrets/**`, key files and `~/.ssh` etc. (`opencode.jsonc`); edit-deny on the same paths and on the agent's own config; t3-env schema (`src/env.ts.jinja`, server side only); sops/op injection documented in `.envrc`, the generated `.env.example` (`scripts/env-example.ts.jinja`, checked by `just env-check`), `README.md.jinja`. GitHub push protection is a repository setting (on by default for public repositories), not a file. |
 | 4 | Dependency integrity & supply chain | Implemented | Frozen installs (`new-project.sh`, `ci.yml`, `secpass.yml`, `deploy.yml`, `supply-chain.yml`); `pnpm-workspace.yaml.jinja` (`minimumReleaseAge: 4320`, `strictDepBuilds` + reviewed `allowBuilds`, `blockExoticSubdeps`, `trustPolicy: no-downgrade`); `supply-chain.yml` (OSV-Scanner PR diff and full scan, `dependency-review-action` `fail-on-severity: moderate`, zizmor, Socket Firewall `sfw pnpm install`, `npm audit signatures`, cdxgen SBOM + Grype SARIF); every `uses:` SHA-pinned, zizmor on changed workflows in `lefthook.yml`; `renovate.json` `config:best-practices` + digest pinning; `guard.sh` blocks `--no-frozen-lockfile`, `nix flake update` and policy weakening. `harden-runner` is in `egress-policy: audit`, not block. |
-| 5 | Dependency hallucination / slopsquatting | Implemented | `.claude/hooks/verify-install.sh` (npm and PyPI: 404 => deny, first publish < 7 days => deny, unreachable => deny, otherwise `ask` with the package age; 100 s budget, 120 s hook timeout); `ask` on `pnpm add`, `pnpm install`, `pnpm dlx`, `npx`, `uv`/`pip`/`poetry` installs and `Edit(package.json)`, `Edit(pnpm-workspace.yaml)` (`.claude/settings.json`); cooldown in `pnpm-workspace.yaml.jinja`; frozen CI install as the backstop. |
+| 5 | Dependency hallucination / slopsquatting | Partial | `ask` on `pnpm add`, `pnpm install`, `pnpm dlx`, `npx`, `uv`/`pip` installs and `Edit(package.json)`, `Edit(pnpm-workspace.yaml)` (`opencode.jsonc`); release-age cooldown in `pnpm-workspace.yaml.jinja`; frozen CI install as the backstop; OSV/Socket/SBOM in CI. Missing: no pre-install registry existence/age check (the Claude hook was not ported; ADR 0005). |
 | 6 | Maintainability | Implemented | Biome `noExcessiveCognitiveComplexity` 15 and `noExcessiveLinesPerFile` 300 as errors (`biome.json`; the line limit counts JS/TS files, not JSON or YAML); jscpd `--baseline-from-ref origin/main --fail-on-new-clones` + `threshold: 3` (`justfile.jinja` recipe `dup`, `.jscpd.json`); knip default and `--production` with every rule an error (`knip.json`); dependency-cruiser layers (`.dependency-cruiser.cjs`); ast-grep rules (`rules/*.yml`, `sgconfig.yml`). `AGENTS.md` states the same limits as conventions. |
 | 7 | Documentation drift | Partial | TypeDoc `notDocumented`/`notExported`/`invalidLink` with `treatValidationWarningsAsErrors` (`typedoc.json`, `justfile.jinja` recipe `docs`); `scripts/docs-drift.sh` (`src/` change needs `docs/`, README, CHANGELOG or `.changeset/`, or `#no-docs <reason>`; `.dependency-cruiser.cjs` change needs a new ADR); committed `openapi.json` diffed by `scripts/emit-openapi.ts --check`. Missing: generated client types and `llms.txt` diffs; the quarterly `/doctor prompt-audit` is a `docs/PLAYBOOK.md` ritual, not a job. |
-| 8 | Functional correctness | Implemented | Vitest coverage floors (`vitest.config.ts`: 80/80/75/80 global, per-file 60/60/50/60, `src/domain/**` 90/85) and `typecheck: enabled` + `--typecheck` (`justfile.jinja` recipe `test`); `Stop` hook `.claude/hooks/gates.sh` runs `just check` on a dirty tree or unverified HEAD, keeps the turn open (at most `GATE_MAX_RED_STOPS=4`) and records `refs/vibe/gate-verified`; acceptance tests in the plan (`docs/PLAYBOOK.md`, `CLAUDE.md`). There is no `/verify` skill; the Stop hook is the verification step. |
-| 9 | Logical correctness | Implemented | fast-check properties on the domain module (`src/domain/slug.test.ts` via `@fast-check/vitest`); reviewer against the spec (`.claude/agents/reviewer.md`, `CLAUDE.md`); mutation score (`stryker.config.json` `break: 60`, `justfile.jinja` recipe `mutation` in `just ci`, weekly `--force` run in `ci.yml` job `mutation-full`). |
+| 8 | Functional correctness | Implemented | Vitest coverage floors (`vitest.config.ts`: 80/80/75/80 global, per-file 60/60/50/60, `src/domain/**` 90/85) and `typecheck: enabled` + `--typecheck` (`justfile.jinja` recipe `test`); acceptance tests in the plan (`docs/PLAYBOOK.md`). OpenCode has no Stop hook, so verification is explicit: run `just check` (and `just ci` before a PR). |
+| 9 | Logical correctness | Implemented | fast-check properties on the domain module (`src/domain/slug.test.ts` via `@fast-check/vitest`); reviewer against the spec (`.opencode/agent/reviewer.md`, `AGENTS.md`); mutation score (`stryker.config.json` `break: 60`, `justfile.jinja` recipe `mutation` in `just ci`, weekly `--force` run in `ci.yml` job `mutation-full`). |
 | 10 | Error handling, edge cases, null safety | Partial | Strictest `tsconfig.json`; ts-reset (`src/reset.d.ts`); Biome `noFloatingPromises`, `noMisusedPromises`, `useExhaustiveSwitchCases` (`biome.json`); typescript-eslint `strictTypeChecked` (includes `only-throw-error`) plus `switch-exhaustiveness-check` and `strict-boolean-expressions` as errors (`eslint.config.js`); `rules/no-empty-catch.yml`, `rules/no-as-any.yml`; Zod at every boundary (`src/schemas/*`, `src/env.ts.jinja`, the `defaultHook` 400 in `src/app/app.ts`); neverthrow `Result` for expected failures (`src/domain/slug.ts`). Missing: Schemathesis runs `not_a_server_error` only (`secpass.yml`), so negative-data rejection is not fuzzed yet. |
 | 11 | Production stability | Partial | OTel + Pino correlation; `/healthz` and `/readyz` with an accepting-connections and a database check (web: also a `web` check that holds traffic until the server bundle is loaded at startup); graceful drain that also stops pg-boss, the flag provider and the pool, even after an unclean close (`src/infra/server.ts.jinja`, `server.test.ts.jinja`); kill switches in `flags/flags.json` (`kill-switch-writes`) wired into runbook step 1; post-deploy `/readyz` poll and Playwright smoke; `just load` (k6 thresholds on a local build). Missing: `queue: max` (actionlint 1.7.12 rejects it), a scheduled k6 workflow. |
 | 12 | Integration failures & compliance | Partial | MSW with `onUnhandledFrame: "error"` so unit tests fail on any unmocked outbound request (`tests/setup.msw.ts`, `vitest.config.ts` `setupFiles`). Missing: vendor types regenerated from the live spec + `git diff --exit-code`, Pact consumer tests + `openapi-pact-comparator`, Standard Webhooks verification, `opossum` circuit breaker; the scaffold has no outbound integration yet. |
@@ -484,29 +475,29 @@ Live test outcome (this machine):
 | 15 | Performance | Partial | `web`: size-limit budgets on the client bundle (`.size-limit.json`), Lighthouse performance and LCP/CLS/TBT budgets (warn; CLS errors), web-vitals RUM recorded as the `web_vitals` OTel histogram (`src/app/routes/vitals.ts`); k6 thresholds via `just load`. Missing: a k6 workflow; Lighthouse performance only warns (CI runners are noisy). |
 | 16 | Runtime performance | Partial | `regexp/no-super-linear-backtracking: error` plus `eslint-plugin-regexp` recommended (`eslint.config.js`). Missing: `just bench` runs `vitest bench` (`justfile.jinja`) but the template ships no `*.bench.ts`, no stored baseline and no fail-over-20%-regression comparison. |
 | 17 | Resource efficiency & memory stability | Not implemented | No weekly k6 soak workflow (the header of `tests/load/smoke.js` describes a manual `--vus 20 --duration 3h` run), no `process.memoryUsage()` gauge over OTel, no memlab job. The report itself notes no per-PR gate exists; the scheduled monitor is still missing. |
-| 18 | Change localization accuracy | Implemented | `typescript-lsp` plugin (`.claude/settings.json`); dependency-cruiser boundaries (`.dependency-cruiser.cjs`: default-deny layer rules and `src/modules/<name>/` feature modules entered through `index.ts`, enforced before the first module exists and proven by `tests/arch/modules.test.ts.jinja`; ADR 0003); path-scoped `.claude/rules/{api.md.jinja,tests.md,migrations.md,modules.md.jinja}`; `Read` deny on `dist/`, `build/`, `*.generated.*` (`settings.json`, `CLAUDE.md`); failing-test-first and "name the file" briefs in `docs/PLAYBOOK.md`. A model property; the scaffolding is what the report asked for. |
-| 19 | Token efficiency | Partial | `AGENTS.md.jinja` is 33 lines (< 60); path-scoped rules load on demand; the `release` skill has `disable-model-invocation: true`; no `.mcp.json` (MCP off); `/clear` per task and "one task per session" in `docs/PLAYBOOK.md`. Missing: Haiku subagents (`.claude/agents/reviewer.md` sets no `model`). |
-| 20 | Repository-level generalization | Implemented | Plan mode for `src/domain/` and `migrations/` (`CLAUDE.md`), `plansDirectory: ./plans` (`.claude/settings.json`, `plans/.gitkeep`), test-gated steps (Stop hook), LSP plugin, boundary rules (`.dependency-cruiser.cjs`). A model property; not enforceable beyond this scaffolding. |
+| 18 | Change localization accuracy | Implemented | `typescript-language-server` LSP in the dev shell; dependency-cruiser boundaries (`.dependency-cruiser.cjs`: default-deny layer rules and `src/modules/<name>/` feature modules entered through `index.ts`, enforced before the first module exists and proven by `tests/arch/modules.test.ts.jinja`; ADR 0003); `docs/agent-rules/{api.md.jinja,tests.md,migrations.md,modules.md.jinja}`; `Read` deny on `dist/`, `build/`, `*.generated.*` (`opencode.jsonc`); failing-test-first and "name the file" briefs in `docs/PLAYBOOK.md`. A model property; the scaffolding is what the report asked for. |
+| 19 | Token efficiency | Partial | `AGENTS.md.jinja` is 33 lines (< 60); `docs/agent-rules/` is read on demand; no `.mcp.json` (MCP off); fresh session per task in `docs/PLAYBOOK.md`. Missing: no subagent model pin. |
+| 20 | Repository-level generalization | Implemented | Tier A/B/C process and plan discipline (`docs/PLAYBOOK.md`), `plans/` mediator (`plans/.gitkeep`), test-gated steps (`just check`), LSP, boundary rules (`.dependency-cruiser.cjs`). A model property; not enforceable beyond this scaffolding. |
 | 21 | Type & signature consistency | Implemented | `tsc --noEmit` in pre-commit (`lefthook.yml` job `typecheck`), in the Stop hook and CI through `just check` -> `typecheck` (`justfile.jinja`), `explicit-module-boundary-types` and `consistent-type-imports` as errors (`eslint.config.js`), LSP diagnostics after edits (`typescript-lsp` plugin). |
-| 22 | Constraint compliance & output formatting | Partial | Biome format on `PostToolUse` for `Edit` and `Write` (`.claude/settings.json`). Missing: `--output-format json --json-schema` appears only as a command line in `docs/PLAYBOOK.md`; the template ships no scripted runner and no "Reply OK or FAIL" prompt. |
-| 23 | Structured-output & parser compatibility | Not implemented | No script in the template runs `claude --bare -p` or validates agent JSON with Zod; `.claude/ci-settings.json` is the policy such a script would use, and `docs/PLAYBOOK.md` shows the command line. |
-| 24 | Context-window efficiency | Partial | Plan files survive `/clear` and compaction (`plansDirectory`, `plans/`), fresh session per task (`docs/PLAYBOOK.md`), small on-demand rule and skill files. Missing: the `SessionStart`/`CwdChanged` hooks only append `direnv export bash` to `$CLAUDE_ENV_FILE` (`.claude/settings.json`); nothing re-injects task context after compaction. |
+| 22 | Constraint compliance & output formatting | Partial | Biome format and lint in `just check` and lefthook. Missing: no post-edit autoformat hook in OpenCode; no scripted structured-output runner. |
+| 23 | Structured-output & parser compatibility | Not implemented | No script in the template validates agent JSON with Zod; `docs/PLAYBOOK.md` documents `opencode run` only. |
+| 24 | Context-window efficiency | Partial | Plan files survive fresh sessions and compaction (`plans/`), fresh session per task (`docs/PLAYBOOK.md`), small on-demand rule and skill files. Missing: nothing re-injects task context after compaction (OpenCode compacts on its own; there is no SessionStart hook). |
 | 25 | Code extraction & reasoning efficiency | Not implemented | No two-step answer-then-format runner and no schema-validated output (same absent script as rows 22 and 23). The report says no benchmark or gate exists for this row; only parse-failure monitoring was planned. |
 | 26 | Refactoring & contract preservation | Implemented | knip `exports: error`, TypeDoc validation, Vitest typecheck, `openapi.json` drift and the oasdiff breaking-change gate against `origin/main` (`just api-diff` in `just docs`), the database types and `db/schema.sql` checked against the migrations (`just db-check`), reviewer against the spec. |
-| 27 | Test suite quality / mutation adequacy | Implemented | Stryker incremental, `coverageAnalysis: perTest`, `break: 60` for `src/` (`stryker.config.json`) and a second run with `break: 80` for `src/domain` (`stryker.domain.config.json`), both in `just mutation` (`just ci`) and in the weekly full run (`ci.yml`); `@vitest/eslint-plugin` recommended (verified in the generated project: `expect-expect`, `no-conditional-expect`, `no-focused-tests`, `no-mocks-import` are errors) with `no-disabled-tests` raised to error (`eslint.config.js`); no in-repo mocks (`rules/no-vi-mock-of-repo-module.yml`, `.claude/rules/tests.md`); MSW as the only HTTP boundary (`tests/setup.msw.ts`); Vitest 5. |
+| 27 | Test suite quality / mutation adequacy | Implemented | Stryker incremental, `coverageAnalysis: perTest`, `break: 60` for `src/` (`stryker.config.json`) and a second run with `break: 80` for `src/domain` (`stryker.domain.config.json`), both in `just mutation` (`just ci`) and in the weekly full run (`ci.yml`); `@vitest/eslint-plugin` recommended (verified in the generated project: `expect-expect`, `no-conditional-expect`, `no-focused-tests`, `no-mocks-import` are errors) with `no-disabled-tests` raised to error (`eslint.config.js`); no in-repo mocks (`rules/no-vi-mock-of-repo-module.yml`, `docs/agent-rules/tests.md`); MSW as the only HTTP boundary (`tests/setup.msw.ts`); Vitest 5. |
 | 28 | Concurrency & async correctness | Partial | Promise rules (`biome.json` `noFloatingPromises`/`noMisusedPromises`; `strictTypeChecked` in `eslint.config.js`), Vitest file isolation (default), Node's throw-on-unhandled-rejection (runtime default), graceful drain with an unref'd deadline (`src/infra/server.ts`). Missing: Playwright `lock`s, an AbortSignal/timeout lint rule. |
 | 29 | Observability & telemetry coverage | Implemented | OTel auto-instrumentation with exporters only when `OTEL_EXPORTER_OTLP_ENDPOINT` is set (`src/instrumentation.ts`); Pino with `redact` and `trace_id`/`span_id` correlation (`src/logger.ts`); one SERVER span per route with semantic-convention attributes (`src/app/tracing.ts`); the span-per-route test walks `openapi.json` (`src/app/telemetry.test.ts`); `console.*` banned outside `src/logger.ts` (`rules/no-console-outside-logger.yml`, `eslint.config.js` `no-restricted-syntax`); `traceId` returned in 500 bodies (`src/app/app.ts`, `src/schemas/error.ts`). |
 | 30 | Configuration & environment parity | Implemented | One flake for dev, agent and CI (now with Postgres, dbmate, Squawk, oasdiff, sops/age, Mailpit, k6); `.env.example` generated from the t3-env schemas and `--check`ed (`scripts/env-example.ts.jinja`, `just env-check`); `process.env` confined to `src/env.ts` and `import.meta.env` to `src/ui/public-env.ts` (ast-grep); `just doctor` checks pnpm, Node, Playwright and Postgres versions; the Dockerfile pins its base image by digest. Missing: conftest policies. |
 | 31 | CI/CD integration & deployment gates | Partial | `merge_group` triggers on `ci.yml`, `secpass.yml`, `supply-chain.yml`; `CODEOWNERS.jinja` for `.github/`, hooks, migrations, `.dependency-cruiser.cjs`, ADRs, `src/domain/`; `deploy.yml`: `production` environment, image by digest, `provenance: mode=max`, `sbom: true`, `attest-build-provenance`, `/readyz` poll + smoke; `release` skill cannot run itself. Missing: `queue: max` (`cancel-in-progress: false`); rulesets, required checks and the merge queue are repository settings (Day 0 in `docs/PLAYBOOK.md`); `image`/`deploy` stay off until `PRODUCTION_URL` and the two `TODO(project)` markers are filled. |
-| 32 | Reproducibility & determinism | Partial | `flake.lock` and `pnpm-lock.yaml` shipped by the template (locked against the default answers; `template-test` asserts they survive the first install unchanged), re-locked by the first install for other answers and committed (`new-project.sh`), `Edit` denied on both; Claude Code from the `nixpkgs-agents` input (`flake.nix.jinja`); `--bare` for scripted runs (`docs/PLAYBOOK.md`); `just doctor`. Missing: no `model` pinned in `.claude/settings.json` or `.claude/ci-settings.json`; no pass^k harness. |
-| 33 | Intent alignment / prompt-task match | Implemented | Interview-to-plan tiers, "ask at most 3 questions", acceptance tests in the brief, Esc-and-rewrite rule (`docs/PLAYBOOK.md`); plan mode (`CLAUDE.md`); reviewer compares the diff with the plan (`.claude/agents/reviewer.md`). Not enforceable by design. |
+| 32 | Reproducibility & determinism | Partial | `flake.lock` and `pnpm-lock.yaml` shipped by the template (locked against the default answers; `template-test` asserts they survive the first install unchanged), re-locked by the first install for other answers and committed (`new-project.sh`), `Edit` denied on both; OpenCode from your PATH (the flake carries the toolchain); `opencode run` for scripted runs (`docs/PLAYBOOK.md`); `just doctor`. Missing: no pass^k harness. |
+| 33 | Intent alignment / prompt-task match | Implemented | Interview-to-plan tiers, "ask at most 3 questions", acceptance tests in the brief, Esc-and-rewrite rule (`docs/PLAYBOOK.md`); plan/tier discipline; reviewer compares the diff with the plan (`.opencode/agent/reviewer.md`). Not enforceable by design. |
 | 34 | Code origin & license compatibility | Partial | SPDX allowlist over `pnpm licenses list --json --prod` on pre-push (`lefthook.yml` -> `just licenses`, `justfile.jinja`) and in `just ci`; `dependency-review-action` `allow-licenses` with the same list (`supply-chain.yml`). Missing: the weekly scanoss snippet scan (roadmap; triage-only in the design). |
 | 35 | Regulatory compliance architecture | Partial | Pino redaction, SBOM + Grype SARIF, build attestations, `security-evidence/`, errors-only Sentry without default PII, self-hosted fonts and cookie-less Umami (no third-party requests by default). Missing: RLS baseline + advisors, pgaudit, PII `SECURITY LABEL`s, Checkov SARIF. |
 | 36 | Rollback & recovery correctness | Partial | Expand-only dbmate migrations linted by Squawk locally and in CI, applied before the new image takes traffic (`deploy.yml`); immutable image deploys by digest; flag → app → data runbook with a real kill switch (`kill-switch-writes`, flag file watched in-process) and a quarterly restore-drill table; pg-boss jobs retried with backoff. Missing: `Idempotency-Key` middleware, PITR/backups (per project: Neon's 6 h on Free). |
-| 37 | Review burden & human acceptance rate | Implemented | Reviewer subagent (`.claude/agents/reviewer.md`, read-only tools); `code-review` plugin enabled and `/code-review low` in the loop (`.claude/settings.json`, `docs/PLAYBOOK.md`); `REVIEW.md` (Important definition, five-nit cap, exclusion of what CI enforces, `file:line` evidence); evidence in the PR body and ~100-400 line commits (`AGENTS.md.jinja`, `docs/PLAYBOOK.md`). The PR-size budget is a convention, not a gate. |
+| 37 | Review burden & human acceptance rate | Implemented | Reviewer subagent (`.opencode/agent/reviewer.md`, read-only tools); `REVIEW.md` (Important definition, five-nit cap, exclusion of what CI enforces, `file:line` evidence); evidence in the PR body and ~100-400 line commits (`AGENTS.md.jinja`, `docs/PLAYBOOK.md`). The PR-size budget is a convention, not a gate. |
 | 38 | Agent debt / architectural drift | Partial | Visible dependency-cruiser layers (`.dependency-cruiser.cjs`); ADR required on a boundary change (`scripts/docs-drift.sh`, `docs/decisions/0001-record-architecture-decisions.md`); CODEOWNERS on `.dependency-cruiser.cjs` and `docs/decisions/`; monthly cleanup run and quarterly instruction pruning (`docs/PLAYBOOK.md`). Missing: the stricter hidden depcruise suite in CI; `/simplify` is not referenced anywhere. |
-| 39 | Cost efficiency | Partial | Short context files; bounded fix-and-retry (`GATE_MAX_RED_STOPS=4` in `.claude/hooks/gates.sh`); `--max-turns 20 --max-budget-usd 5` and the monthly `--max-budget-usd 3` sweep as command lines in `docs/PLAYBOOK.md`. Missing: no Haiku `model` on the reviewer subagent, no script that carries the caps. |
-| 40 | Sandbox isolation & state persistence | Implemented | `sandbox.enabled` + `failIfUnavailable` + `allowUnsandboxedCommands: false`, network `allowedDomains`, filesystem `denyRead`/`allowWrite`, `credentials` scrub, `excludedCommands` limited to `docker` and read-only `gh` (`.claude/settings.json`; identical in `.claude/ci-settings.json`); `blockReadsOutsideWorkingDirectories`, `disableBypassPermissionsMode`; `ConfigChange` -> `.claude/hooks/guard-config.sh` (`ALLOW_CLAUDE_CONFIG_CHANGES=1` escape hatch); `Edit` denied on settings, hooks, `.mcp.json`, `lefthook.yml`, workflows, lock files, `.copier-answers.yml`; `guard.sh` backstop (edits outside the worktree, recursive `rm` outside the project, force/delete pushes, history rewrites, lockfile weakening, `--dangerously-skip-permissions`); `worktree.baseRef` + `.worktreeinclude`; the flake supplies bubblewrap and socat. The holes the report documents (shell redirects into the main checkout, hooks and MCP outside the sandbox, TLS not inspected) remain. |
+| 39 | Cost efficiency | Partial | Short context files; OpenCode model choice is the user's (per-subagent model settings live in `opencode.jsonc` when set). Missing: no script that carries budget caps, no subagent model pin. |
+| 40 | Sandbox isolation & state persistence | Partial | `opencode.jsonc` permission rules: read-deny on secrets, edit-deny on agent config/lock files/workflows, shell `ask` on installs/pushes/destructive commands and `deny` on sudo/curl/wget/force-push/hard-reset, `external_directory` ask with package-cache allows; `.worktreeinclude`. OpenCode runs shell with the host user's authority (its own docs say so), so this is a permission policy, not a sandbox; there is no filesystem or network isolation to claim. |
 
 ### Known caveats
 
@@ -551,12 +542,9 @@ Live test outcome (this machine):
   `template/docs/upgrading/<version>.md` and a `_migrations` message.
 - Still on the roadmap (see above): a committed `openapi-typescript` client (row 13's last step), `Idempotency-Key`
   (row 36), `dotenv-linter diff`, any k6 workflow with a memory gauge (rows 15, 17), scanoss (row 34), Checkov SARIF
-  (row 35), `@godaddy/terminus`, a `migration` skill, the hidden stricter depcruise suite (row 38), a Haiku `model` on
-  the reviewer subagent (rows 19, 39), a scripted `claude --bare -p ... --json-schema` runner (rows 22, 23, 25, 39), a
-  pinned `model` in the settings (row 32), a generated `sitemap.xml` (row 14).
-- Assumptions in the agent layer: `.claude/settings.json` needs Claude Code >= 2.1.295 (`onFailure: "block"`,
-  `blockReadsOutsideWorkingDirectories`), which the flake's `nixpkgs-agents` input provides; older builds ignore both
-  keys silently. The `security-guidance` plugin needs Python >= 3.10 on PATH (the flake adds `python3`) and reads the
-  JSON pattern file only (`.claude/security-patterns.json`, because the flake's Python has no PyYAML).
+  (row 35), `@godaddy/terminus`, a `migration` skill, the hidden stricter depcruise suite (row 38), a subagent
+  model pin (rows 19, 39), a scripted structured-output runner (rows 22, 23, 25, 39), a generated `sitemap.xml` (row 14).
+- Assumptions in the agent layer: OpenCode V2 from your PATH (`opencode.jsonc` uses the V2 `permissions` array); skills live in
+  `.opencode/skills/`; the reviewer is an OpenCode subagent.
 
 <!-- coverage-section -->

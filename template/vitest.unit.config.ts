@@ -1,5 +1,5 @@
-// vitest.unit.config.ts — the `unit` project, run in Node: src/**/*.test.ts, tests/**/*.test.ts and the Claude hook
-// tests. MSW fails any unmocked outbound HTTP, and every test file gets a fresh, migrated Postgres database
+// vitest.unit.config.ts — the `unit` project, run in Node: src/**/*.test.ts and tests/**/*.test.ts.
+// MSW fails any unmocked outbound HTTP, and every test file gets a fresh, migrated Postgres database
 // (tests/setup.db.ts, cloned from the template database tests/global-setup.pg.ts prepares). Stryker runs this config
 // directly (stryker.config.json): its Vitest runner does not support `test.projects`.
 import { defineConfig } from "vitest/config";
@@ -10,7 +10,6 @@ export default defineConfig({
 		include: [
 			"src/**/*.{test,spec}.ts",
 			"tests/**/*.{test,spec}.ts",
-			".claude/hooks/tests/**/*.test.ts",
 		],
 		exclude: [
 			"tests/e2e/**",

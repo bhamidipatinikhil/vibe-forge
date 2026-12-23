@@ -1,7 +1,7 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 default: check
 
-# The one gate. lefthook pre-push, the Claude `Stop` hook and CI all run exactly `nix develop .#quiet -c just check`.
+# The one gate. lefthook pre-push and CI run exactly `nix develop .#quiet -c just check`.
 check: {% if kind == 'web' %}gen {% endif %}typecheck lint test deadcode arch dup docs db-check
 
 {%- if kind == 'web' %}
@@ -39,9 +39,9 @@ env-check:
 db-check:
     pnpm exec tsx scripts/db.ts check
 
-# Shell scripts: the Claude hooks and scripts/*.sh (tests for the hooks themselves run in `just test`).
+# Shell scripts: scripts/*.sh.
 shellcheck:
-    shellcheck scripts/*.sh{% if harness in ['claude', 'both'] %} .claude/hooks/*.sh{% endif %}
+    shellcheck scripts/*.sh
 # Postgres migration lint (.squawk.toml): files changed since origin/main, or every migration without origin/main.
 squawk:
     #!/usr/bin/env bash
@@ -141,17 +141,8 @@ doctor:
     test "$(node -p "require('playwright/package.json').version")" = "$PLAYWRIGHT_VERSION"
 {%- endif %}
     test "$(pg_dump --version | sed -E 's/.* ([0-9]+)\..*/\1/')" = "18"
-    {%- if harness in ['claude', 'both'] %}
-    claude --version
-    {%- endif %}
-    {%- if harness in ['opencode', 'both'] %}
     opencode --version
-    {%- endif %}
-    {%- if harness in ['claude', 'both'] %}
-    @echo "doctor OK. Once per machine: open /sandbox in Claude Code and confirm bubblewrap + socat are green."
-    {%- else %}
     @echo "doctor OK. Start OpenCode from the dev shell so hooks and direnv see the Nix toolchain."
-    {%- endif %}
 
 # Distill: promote built components into docs/registry.md and docs/glossary.md (human approval gate).
 distill:

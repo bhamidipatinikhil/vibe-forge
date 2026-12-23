@@ -18,10 +18,16 @@ template/db/schema.sql
 template/.dependency-cruiser.cjs.jinja
 template/Dockerfile.jinja
 template/.dockerignore
+template/docs/agent-rules/api.md.jinja
+template/docs/agent-rules/{% if kind == 'web' %}ui.md{% endif %}
+template/docs/agent-rules/migrations.md
+template/docs/agent-rules/modules.md.jinja
+template/docs/agent-rules/tests.md
 template/docs/decisions/0001-record-architecture-decisions.md
 template/docs/decisions/0002-stack.md.jinja
 template/docs/decisions/0003-feature-modules.md.jinja
 template/docs/decisions/0004-knowledge-pipelines.md
+template/docs/decisions/0005-opencode-only.md
 template/docs/glossary.md
 template/docs/{% if kind == 'web' %}registry.md{% endif %}
 template/docs/learnings.md
@@ -43,27 +49,6 @@ template/.github/workflows/secpass.yml
 template/.github/workflows/supply-chain.yml
 template/.github/workflows/template-update.yml
 template/.gitignore
-template/{% if harness in ['claude', 'both'] %}.claude{% endif %}/agents/reviewer.md
-template/{% if harness in ['claude', 'both'] %}.claude{% endif %}/ci-settings.json
-template/{% if harness in ['claude', 'both'] %}.claude{% endif %}/claude-security-guidance.md
-template/{% if harness in ['claude', 'both'] %}.claude{% endif %}/hooks/gates.sh
-template/{% if harness in ['claude', 'both'] %}.claude{% endif %}/hooks/guard-config.sh
-template/{% if harness in ['claude', 'both'] %}.claude{% endif %}/hooks/guard.sh
-template/{% if harness in ['claude', 'both'] %}.claude{% endif %}/hooks/re-inject.sh
-template/{% if harness in ['claude', 'both'] %}.claude{% endif %}/hooks/tests/hooks.test.ts
-template/{% if harness in ['claude', 'both'] %}.claude{% endif %}/hooks/verify-install.sh
-template/{% if harness in ['claude', 'both'] %}.claude{% endif %}/rules/api.md.jinja
-template/{% if harness in ['claude', 'both'] %}.claude{% endif %}/rules/{% if kind == 'web' %}ui.md{% endif %}
-template/{% if harness in ['claude', 'both'] %}.claude{% endif %}/rules/migrations.md
-template/{% if harness in ['claude', 'both'] %}.claude{% endif %}/rules/modules.md.jinja
-template/{% if harness in ['claude', 'both'] %}.claude{% endif %}/rules/tests.md
-template/{% if harness in ['claude', 'both'] %}.claude{% endif %}/security-patterns.json
-template/{% if harness in ['claude', 'both'] %}.claude{% endif %}/settings.json
-template/{% if harness in ['claude', 'both'] %}.claude{% endif %}/skills/release/SKILL.md
-template/{% if harness in ['claude', 'both'] %}.claude{% endif %}/skills/study-reference/SKILL.md.jinja
-template/{% if harness in ['claude', 'both'] %}CLAUDE.md{% endif %}.jinja
-template/{% if harness in ['opencode', 'both'] %}.opencode{% endif %}/command/check.md
-template/{% if harness in ['opencode', 'both'] %}opencode.jsonc{% endif %}.jinja
 template/{% if kind == 'web' %}components.json{% endif %}
 template/{% if kind == 'web' %}content-collections.ts{% endif %}
 template/{% if kind == 'web' %}content{% endif %}/posts/hello-world.mdx
@@ -82,6 +67,11 @@ template/justfile.jinja
 template/knip.json.jinja
 template/lefthook.yml
 template/migrations/20261103000000_auth.sql
+template/.opencode/agent/reviewer.md
+template/.opencode/command/check.md
+template/opencode.jsonc.jinja
+template/.opencode/skills/release/SKILL.md
+template/.opencode/skills/study-reference/SKILL.md.jinja
 template/package.json.jinja
 template/pipelines/intent-driven.md
 template/pipelines/README.md
@@ -105,7 +95,6 @@ template/rules/no-vi-mock-of-repo-module.yml
 template/rules/suppression-needs-reason.yml
 template/rule-tests/import-meta-env-only-in-client-env-test.yml
 template/rule-tests/no-start-server-endpoints-test.yml
-template/scripts/agent-run.sh
 template/scripts/bootstrap-generated.sh
 template/scripts/db.ts
 template/scripts/docs-drift.sh
@@ -242,6 +231,7 @@ template/tests/{% if with_playwright %}smoke{% endif %}/readyz.spec.ts
 template/tests/lint/__fixtures__/a11y-violations.tsx
 template/tests/lint/jsx-a11y.test.ts
 template/tests/load/smoke.js
+template/tests/scripts/sync-tasks.test.ts
 template/tests/setup.db.ts
 template/tests/setup.msw.ts
 template/tests/unit/.gitkeep
@@ -256,7 +246,6 @@ tests/answers/default-service.yml
 tests/answers/default-web.yml
 tests/answers/no-playwright-node24.yml
 tests/answers/python-scoped.yml
-tests/answers/service-opencode.yml
 tests/answers/web-full.yml
 tests/answers/web-polar-node24.yml
 TREE.txt
