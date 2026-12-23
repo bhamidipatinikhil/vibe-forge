@@ -236,7 +236,7 @@ secrets:
 # when any branch is allowed. Named exceptions, each reviewed in docs/decisions/0002-stack.md: sentry (FSL-1.1-Apache-2.0,
 # the Sentry CLI that @sentry/node ships for source maps; it converts to Apache-2.0 after two years).
 licenses:
-    pnpm licenses list --json --prod | jq -e '[to_entries[] | select(.key | ltrimstr("(") | rtrimstr(")") | split(" OR ") | any(test("^(MIT|MIT-0|ISC|Apache-2.0|BSD-2-Clause|BSD-3-Clause|0BSD|MPL-2.0|CC0-1.0|CC-BY-4.0|Unlicense|BlueOak-1.0.0|OFL-1.1|Python-2.0)$")) | not) | select([.value[].name] - ["sentry"] | length > 0) | .key] | length == 0'
+    pnpm licenses list --json --prod | jq -e '[to_entries[] | select(.key | ltrimstr("(") | rtrimstr(")") | split(" OR ") | any(split(" AND ") | all(test("^(MIT|MIT-0|ISC|Apache-2.0|BSD-2-Clause|BSD-3-Clause|0BSD|MPL-2.0|CC0-1.0|CC-BY-4.0|Unlicense|BlueOak-1.0.0|OFL-1.1|Python-2.0)$"))) | not) | select([.value[].name] - ["sentry"] | length > 0) | .key] | length == 0'
 {%- if with_playwright %}
 # Playwright (tests/e2e, tests/security, tests/smoke) against the production build on a throwaway Postgres.
 e2e: build
