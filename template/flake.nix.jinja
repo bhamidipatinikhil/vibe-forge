@@ -65,7 +65,9 @@
             {%- if with_python or kind == 'python-ml' %}
             UV_PYTHON = "${pkgs.python312}/bin/python";
             UV_PYTHON_DOWNLOADS = "never";
-            LLVM_COV = "${pkgs.llvmPackages_22.llvm}/bin/llvm-cov";
+            {%- endif %}
+            {%- if kind == 'rust-cli' %}
+            LLVM_COV = "${pkgs.llvmPackages_22.llvm}/bin/llvm-cov";   # cargo-llvm-cov: the nix rustc ships no llvm-tools component
             LLVM_PROFDATA = "${pkgs.llvmPackages_22.llvm}/bin/llvm-profdata";
             {%- endif %}
             {%- if kind == 'python-ml' %}
