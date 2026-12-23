@@ -22,7 +22,7 @@ function section(
 	const entries = Object.entries(schema).map(([key, value]) => {
 		const meta = value.meta();
 		const description = meta?.description ?? key;
-		const example = meta?.example;
+		const { example } = meta ?? {};
 		return `# ${description}\n${key}=${typeof example === "string" ? example : ""}\n`;
 	});
 	return `\n# --- ${title} ---\n\n${entries.join("\n")}`;

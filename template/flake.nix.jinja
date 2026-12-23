@@ -24,17 +24,22 @@
             {%- else %}
             python3                                               # some linters (semgrep) expect `python` on PATH; with_python supplies python312 instead
             {%- endif %}
-            node pnpm git gh just jq ripgrep fd gitleaks lefthook
+            node git gh just jq ripgrep fd gitleaks lefthook
+            {%- if kind != 'workspace' %}
+            pnpm
             typescript-language-server                            # LSP for TypeScript in the editor and the agent
             semgrep trufflehog zizmor shellcheck                  # verify on your lock: nix eval nixpkgs#<name>.version; OSV-Scanner runs in CI only (supply-chain.yml)
             postgresql_18                                         # local + test database (tests start a throwaway cluster on 127.0.0.1); pg_dump for db/schema.sql
             dbmate squawk                                         # migrations (migrations/*.sql, db/schema.sql) and their lint (expand/contract safety)
-            sops age                                              # encrypted secrets: sops exec-env secrets/dev.enc.env '...' (see .sops.yaml)
             mailpit k6                                            # local mail catcher (just mail) and load tests (just load)
             agents.oasdiff                                        # breaking-API-change check (just api-diff); not in nixos-26.05, so it comes from the nixos-unstable input
             {%- if with_playwright %}
             browsers
             {%- endif %}
+            {%- else %}
+            shellcheck trufflehog
+            {%- endif %}
+            sops age                                              # encrypted secrets: sops exec-env secrets/dev.enc.env '...' (see .sops.yaml)
           ];
           envVars = {
             NODE_MAJOR = "{{ node_major }}";
@@ -52,7 +57,7 @@
         in {
           quiet = mkShell { };                                     # CI, hooks, agents: nix develop .#quiet -c just check
           default = mkShell {
-            shellHook = ''echo "node $(node --version) | pnpm $(pnpm --version) | opencode $(opencode --version 2>/dev/null | head -1)"'';
+            shellHook = ''echo "node $(node --version){% if kind != 'workspace' %} | pnpm $(pnpm --version){% endif %} | opencode $(opencode --version 2>/dev/null | head -1)"'';
           };
         });
     };

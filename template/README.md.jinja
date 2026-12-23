@@ -1,3 +1,33 @@
+{% if kind == 'workspace' -%}
+# {{ project_name }}
+
+Generated from the vibe-forge Copier template (`workspace` kind): the agent workflow, plans and gates, with no
+app yet. The template source and version are in `.copier-answers.yml`.
+
+## Quick start
+
+```sh
+direnv allow
+opencode
+```
+
+## Commands
+
+| Command | Purpose |
+| --- | --- |
+| `just check` | The gate: docs-with-code, shellcheck, secrets, agent config |
+| `just sync-tasks` | Print the dependency-ordered tasks from `plans/**/*.md` |
+| `just ready` | Unblocked tasks (Beads when `.beads/` exists) |
+| `just harvest-init <feature>` | Start an ephemeral reference scratchpad |
+| `just prune-scratch <feature>` | Delete it after distilling into `docs/` |
+
+## Add a stack
+
+1. Put the code where it belongs (e.g. `src/`, `app/`, `crates/`, `lib/`).
+2. Add its toolchain to `flake.nix` and its commands and gates to `justfile`.
+3. Update `AGENTS.md` (commands) and this README.
+4. Run `just check`.
+{% else -%}
 # {{ project_name }}
 
 Generated from the vibe-forge Copier template; the template source and
@@ -143,3 +173,4 @@ overwrites uncommitted changes, and your edits to template-owned files, without 
 Files the template marks `_skip_if_exists` (this README, ADRs, `src/`, `tests/`,
 `migrations/`, the generated `openapi.json` and `.env.example`, translations and content) are never overwritten by
 an update. A release that changes code you own says so in its changelog and ships the steps in `docs/upgrading/`.
+{% endif %}

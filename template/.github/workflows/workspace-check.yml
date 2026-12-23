@@ -1,0 +1,17 @@
+# .github/workflows/workspace-check.yml
+# Process gate for the workspace kind: no app, so only the substrate checks run. Excluded for every other kind.
+name: check
+on:
+  pull_request:
+  push: { branches: [main] }
+permissions: {}
+concurrency: { group: "${{ github.workflow }}-${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: DeterminateSystems/determinate-nix-action@92957199488000b908fdad19f63711000965d8f3 # v3.24.1
+      - run: nix develop .#quiet -c just check

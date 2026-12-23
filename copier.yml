@@ -73,7 +73,10 @@ _exclude:
     .github/workflows/secpass.yml
     .github/workflows/supply-chain.yml
     .github/workflows/deploy.yml
-    .github/workflows/migrations.yml{% else %}.nonexistent-sentinel{% endif %}
+    .github/workflows/migrations.yml
+    .github/workflows/ci.yml{% else %}.nonexistent-sentinel{% endif %}
+  - |
+    {% if kind != 'workspace' %}.github/workflows/workspace-check.yml{% else %}.nonexistent-sentinel{% endif %}
 # Entries run during `copier update` when the project crosses the version: add one when a file is renamed/removed,
 # or when a release needs a hand merge of project-owned files (then CHANGELOG.md says "Manual upgrade from <tag>").
 # Projects follow the template's main branch (new-project.sh and template-update.yml pass --vcs-ref main), and a
@@ -93,10 +96,14 @@ _migrations:
 # Printed by `copier copy`, i.e. also when new-project.sh is driving it; the message covers both cases.
 _message_after_copy: |
   Rendered {{ project_name }} into {{ _copier_conf.dst_path }}.
+  {% if kind == 'workspace' -%}
+  A workspace has no app: new-project.sh commits the scaffold, installs the hooks, and runs just doctor and just check.
+  {% else -%}
   new-project.sh now continues on its own: git init, first pnpm install --no-frozen-lockfile (the shipped
   pnpm-lock.yaml matches the default answers and is re-locked for others), bash scripts/bootstrap-generated.sh
   (openapi.json, .env.example), the scaffold commit, direnv allow, pnpm install --frozen-lockfile,
   lefthook install, just doctor, just check.
+  {% endif -%}
   If you ran copier directly, do those steps yourself (see the template's README.md) before the first prompt.
 
 project_name:
@@ -141,7 +148,7 @@ with_playwright:
   type: bool
   default: true
   help: "Playwright + axe e2e/security/smoke specs and the Nix-provided Chromium (playwright-driver); kind=web requires it"
-  validator: "{% if kind == 'web' and not with_playwright %}kind=web needs the Nix Chromium (Vitest browser mode, e2e, Lighthouse CI); answer yes{% endif %}"
+  validator: "{% if kind == 'web' and not with_playwright %}kind=web needs the Nix Chromium (Vitest browser mode, e2e, Lighthouse CI); answer yes{% endif %}{% if kind == 'workspace' and with_playwright %}kind=workspace has no app or browser tests; answer no{% endif %}"
 with_python:
   type: bool
   default: false
@@ -159,10 +166,12 @@ payments:
   default: none
   help: "Payments: none, razorpay (Razorpay SDK + signature-verified webhook) or polar (Polar SDK + Standard Webhooks)"
   choices: [none, razorpay, polar]
+  validator: "{% if kind == 'workspace' and payments != 'none' %}kind=workspace has no app to wire payments into; answer none{% endif %}"
 with_ai:
   type: bool
   default: false
   help: "@anthropic-ai/sdk client and an authenticated POST /api/v1/ai/summarize route"
+  validator: "{% if kind == 'workspace' and with_ai %}kind=workspace has no app routes; answer no{% endif %}"
 with_charts:
   type: bool
   default: false

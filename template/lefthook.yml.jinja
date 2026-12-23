@@ -1,5 +1,14 @@
 # yaml-language-server: $schema=https://lefthook.dev/schema.json
 min_version: "2.1.0"
+{% if kind == 'workspace' -%}
+pre-commit:
+  jobs:
+    - name: gate
+      run: just check
+pre-push:
+  jobs:
+    - { name: gate, run: just check }
+{% else -%}
 pre-commit:
   parallel: true
   jobs:
@@ -39,3 +48,4 @@ pre-push:
   jobs:
     - { name: gate, run: just check }
     - { name: licenses, run: just licenses }
+{% endif %}

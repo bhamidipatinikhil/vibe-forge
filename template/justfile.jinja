@@ -1,8 +1,28 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 default: check
 
+{% if kind == 'workspace' %}
+# The one gate for a process-only workspace: docs-with-code, shell scripts, secrets, agent config.
+check: docs shellcheck secrets agent-config
+
+docs:
+    bash scripts/docs-drift.sh
+
+shellcheck:
+    shellcheck scripts/*.sh
+
+# gitleaks over the working tree; a workspace has no app history requirement.
+secrets:
+    gitleaks dir . --no-banner --redact
+
+doctor:
+    test "$(node --version | tr -d v | cut -d. -f1)" = "$NODE_MAJOR"
+    opencode --version
+    @echo "doctor OK. Start OpenCode from the dev shell."
+
+{% else %}
 # The one gate. lefthook pre-push and CI run exactly `nix develop .#quiet -c just check`.
-check: {% if kind == 'web' %}gen {% endif %}typecheck lint test deadcode arch dup docs db-check
+check: {% if kind == 'web' %}gen {% endif %}typecheck lint test deadcode arch dup docs db-check agent-config
 
 {%- if kind == 'web' %}
 # Generated web sources (route tree, Paraglide messages, content collections), git-ignored; every gate below reads them.
@@ -143,6 +163,11 @@ doctor:
     test "$(pg_dump --version | sed -E 's/.* ([0-9]+)\..*/\1/')" = "18"
     opencode --version
     @echo "doctor OK. Start OpenCode from the dev shell so hooks and direnv see the Nix toolchain."
+{% endif %}
+
+# The agent adapter parses and the files it references exist.
+agent-config:
+    node scripts/agent-config.mjs
 
 # Distill: promote built components into docs/registry.md and docs/glossary.md (human approval gate).
 distill:
