@@ -86,10 +86,10 @@ _exclude:
     {% if kind != 'python-ml' %}{{ project_slug | replace('-', '_') }}
     pyproject.toml
     uv.lock
-    configs
-    data
-    models
-    notebooks
+    /configs
+    /data
+    /models
+    /notebooks
     model_card.md
     docs/gpu-support.md
     scripts/train.py
@@ -107,8 +107,8 @@ _exclude:
   - |
     {% if kind != 'flutter' %}pubspec.yaml
     pubspec.lock
-    lib
-    test
+    /lib
+    /test
     analysis_options.yaml
     .github/workflows/flutter-check.yml
     docs/decisions/0009-flutter.md{% else %}.nonexistent-sentinel{% endif %}
