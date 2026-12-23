@@ -20,7 +20,8 @@ Translate the human's selections into the mediator contract (the same three file
 2. Write `plans/<slug>/spec.md` (user stories, acceptance tests), `plan.md` (files, modules, seams) and
    `tasks.md` (`- [ ] T001 …` with `dep:` links) — by hand, or by asking the agent; an installed spec tool
    (GitHub Spec Kit, OpenSpec) is one optional way to produce them, never a requirement.
-3. Run `just sync-tasks` to see the dependency-ordered queue.
+3. Run `just sync-tasks` to see the dependency-ordered queue, `just ready` for the unblocked head, and
+   `just sync-tasks --bd` to mirror open tasks into Beads when it is installed.
 
 ## 4. Stage C — Distillation & Garbage Collection (mediator → knowledge layer)
 After the feature ships and the gate is green:

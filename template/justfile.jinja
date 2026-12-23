@@ -179,3 +179,7 @@ metrics:
 # Task queue: print the dependency-ordered open tasks from plans/**/*.md (extra args go to the script, e.g. --bd).
 sync-tasks *args:
     node scripts/sync-tasks.mjs {{ '{{' }}args{{ '}}' }}
+
+# Unblocked work: Beads when it is initialized, otherwise the markdown dependency queue.
+ready:
+    @if [ -d .beads ] && command -v bd >/dev/null 2>&1; then bd ready; else node scripts/sync-tasks.mjs; fi

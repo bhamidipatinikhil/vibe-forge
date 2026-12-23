@@ -116,9 +116,10 @@ jobs:
       - uses: DeterminateSystems/flakehub-cache-action@3ac6f3c19fc52eeb1408fd434bd1b4ed4266bf25 # v3.24.1
       - name: Generate from the previous tag, then `copier update` to HEAD
         run: |
-          mkdir -p "$RUNNER_TEMP/upd"             # exists even when there is nothing to update from (next step needs the directory)
+          mkdir -p "$RUNNER_TEMP/upd"
           prev=$(git describe --tags --abbrev=0 --match 'v*' HEAD^ 2>/dev/null || true)
-          if [ -z "$prev" ]; then echo "no previous v* tag reachable from HEAD^; nothing to update from"; exit 0; fi
+          # A release must be updateable: with no previous tag there is nothing to prove, so this is a failure, not a skip.
+          if [ -z "$prev" ]; then echo "::error::no previous v* tag reachable from HEAD^; tag a release before merging"; exit 1; fi
           echo "copier update: $prev -> $GITHUB_SHA"
           nix run github:NixOS/nixpkgs/nixos-26.05#copier -- copy --trust --defaults --vcs-ref "$prev" \
             --data-file "tests/answers/$ANSWERS.yml" "$GITHUB_WORKSPACE" "$RUNNER_TEMP/upd"

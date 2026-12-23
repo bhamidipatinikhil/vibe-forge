@@ -113,8 +113,8 @@ Three durable files carry what should outlive any session, and one ephemeral one
   `just distill` (which shows the glossary/registry diff for your approval).
 
 `scripts/offload-context.mjs` keeps verbose command output out of the context window; `scripts/sync-tasks.mjs`
-prints the dependency-ordered task queue from `plans/**/*.md` (with `--bd`, mirrors it to the Beads CLI when
-installed). `docs/metrics.md` + `just metrics` track the process: commits, first-pass CI rate, review-rework ratio,
+prints the dependency-ordered task queue from `plans/**/*.md` (`just ready` shows only the unblocked head; with
+`--bd`, it creates missing Beads issues with real titles and external refs, and never closes anything). `docs/metrics.md` + `just metrics` track the process: commits, first-pass CI rate, review-rework ratio,
 $ per merged change.
 
 ## Updating from the template

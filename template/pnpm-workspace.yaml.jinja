@@ -4,15 +4,6 @@ minimumReleaseAgeExclude:        # exact versions only, each with its reason; de
 {%- if npm_scope %}
   - "@{{ npm_scope }}/*"         # your own scope: publish and consume immediately
 {%- endif %}
-  # better-auth 1.7.15 is a security release (2026-11-01T09:14Z); the cooldown would hold it until 2026-11-04T09:14Z. REMOVE after that.
-  - better-auth@1.7.15
-  - "@better-auth/core@1.7.15"
-  - "@better-auth/telemetry@1.7.15"
-  - "@better-auth/kysely-adapter@1.7.15"
-  - "@better-auth/memory-adapter@1.7.15"
-  - "@better-auth/mongo-adapter@1.7.15"
-  - "@better-auth/prisma-adapter@1.7.15"
-  - "@better-auth/drizzle-adapter@1.7.15"
 strictDepBuilds: true            # fail on unreviewed install scripts (Shai-Hulud vector)
 allowBuilds:                     # explicit, reviewed allowlist; add sharp/@prisma/engines only when needed
   esbuild: true                  # install.js fetches/validates the platform binary (tsx, vite)

@@ -25,7 +25,8 @@ updates) but no answer for intent communication, knowledge persistence between s
 3. **The mediator is a convention, not a CLI.** Every pipeline ends in `plans/<slug>/{spec,plan,tasks}.md` — the
    same markdown artifact whichever pipeline produced it. Spec Kit's ceremony ("the spec kit tax" its own playbook
    named) is avoided; the tier table (A/B/C) right-sizes process instead. The task DAG is optional: markdown tasks
-   are canonical, `scripts/sync-tasks.mjs --bd` mirrors to Beads only when installed.
+   are canonical, `scripts/sync-tasks.mjs --bd` creates missing Beads issues only when installed (markdown owns
+   the text, Beads owns execution state; it never closes or deletes) and `just ready` shows the unblocked queue.
 4. **Harness neutrality.** Neither source approach may lock the template to one agent CLI. `AGENTS.md` is the
    canonical brief; `.claude/` and `.opencode/` are thin adapters rendered by the `harness` answer; every gate is a
    `just` recipe so the definition of "done" is identical for any harness and for humans. Claude Code keeps the
