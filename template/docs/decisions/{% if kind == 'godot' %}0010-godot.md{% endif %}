@@ -1,0 +1,35 @@
+# 0010: Godot pack
+
+Date: 2026-12-23
+Status: Accepted
+
+## Context
+
+`kind: godot` generates a Godot 4 game project that shares the L0 substrate (mediator contract, OpenCode
+harness, docs-with-code, secrets policy, update path) without inheriting the Node app tree. Games are
+assets plus scenes, not only code, and the gate has to catch a broken scene, not just a broken script.
+
+## Decision
+
+- **Engine and tooling from the flake**: `godot` (4.6.x in nixpkgs) and `gdtoolkit_4` (gdlint, gdformat).
+  The project pins the engine version in `docs/` and CI uses the same flake.
+- **Scenes are data**: `scenes/main.tscn` is edited in the editor, never by hand; scripts live in
+  `scripts/`, and `scripts/counter.gd` keeps the logic testable without a window.
+- **A minimal headless test runner instead of GdUnit4**: `test/run_tests.gd` extends `SceneTree`, asserts
+  the counter, and exits non-zero on failure. shortcut: no fixtures or mocks; add GdUnit4 when a test
+  needs them.
+- **Gates**: `just check` = import (`godot --headless --import`), gdlint, headless tests, a scene boot
+  smoke (`--quit-after 2`), and agent-config. `just fmt` formats with gdformat.
+- **Export is documented, not guaranteed**: nixpkgs ships no Godot export templates, so `just export-web`
+  needs templates installed in the editor (or a fixed-output derivation per the pack contract). The
+  export preset is committed; the export artifact is a manual/CI follow-up until templates are packaged.
+- **No Git LFS by default**: the example has no binary assets. Add LFS with `git lfs track '*.png'`
+  before the first real asset and keep the asset licence registry in `docs/`.
+- **Renderer**: `godot_renderer` answer (`gl_compatibility` default so the web export works,
+  `forward_plus`, `mobile`) is written into `project.godot`.
+
+## Consequences
+
+- The gate proves the project imports, scripts parse, the scene boots headless, and the logic passes.
+- A graphical frame budget is a human playtest item, not a CI gate.
+- Export stays a known gap until templates are packaged; the goal records it as a concrete blocker.

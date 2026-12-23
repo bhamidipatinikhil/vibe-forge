@@ -1,0 +1,13 @@
+# Answer set for the template's own tests: the Godot kind (headless import, logic tests, scene boot).
+project_name: Gate Test Godot
+project_slug: gate-test-godot
+github_owner: example-org
+npm_scope: ""
+kind: godot
+node_major: 26
+with_playwright: false
+with_python: false
+with_devcontainer: false
+payments: none
+with_ai: false
+godot_renderer: gl_compatibility

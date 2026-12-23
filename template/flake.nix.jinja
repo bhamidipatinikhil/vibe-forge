@@ -47,6 +47,9 @@
             {%- elif kind == 'flutter' %}
             flutter{% if flutter_platform == 'linux' %} clang cmake ninja pkg-config gtk3{% endif %}
             shellcheck trufflehog zizmor
+            {%- elif kind == 'godot' %}
+            godot gdtoolkit_4
+            shellcheck trufflehog zizmor
             {%- else %}
             shellcheck trufflehog
             {%- endif %}

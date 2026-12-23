@@ -120,6 +120,35 @@ doctor:
     opencode --version
     @echo "doctor OK. Start OpenCode from the dev shell so direnv sees the Nix toolchain."
 
+{% elif kind == 'godot' %}
+# The fast gate: import, lint, headless logic tests, a scene-boot smoke and agent-config.
+check: import lint test boot agent-config
+
+# Godot writes .godot/ and *.uid on import: commit the uid files, never the cache.
+import:
+    godot --headless --import
+lint:
+    gdlint scripts
+fmt:
+    gdformat scripts
+fmt-check:
+    gdformat --check scripts
+test: import
+    godot --headless -s scripts/tests/run_tests.gd
+boot: import
+    godot --headless --quit-after 2 scenes/main.tscn
+run:
+    godot --path .
+# Needs the matching export templates (not packaged in nixpkgs; see ADR 0010).
+export-web: import
+    mkdir -p build/web && godot --headless --export-release "Web" build/web/index.html
+build: export-web
+ci: check
+doctor:
+    godot --version
+    opencode --version
+    @echo "doctor OK. Start OpenCode from the dev shell so direnv sees the Nix toolchain."
+
 {% else %}
 # The one gate. lefthook pre-push and CI run exactly `nix develop .#quiet -c just check`.
 check: {% if kind == 'web' %}gen {% endif %}typecheck lint test deadcode arch dup docs db-check agent-config

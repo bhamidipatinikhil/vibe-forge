@@ -13,7 +13,7 @@ _answers_file: .copier-answers.yml
 # project's own code, so an update must not reset them to the template's copy either.
 _skip_if_exists: [README.md, "docs/decisions/*.md", "/src/**", "/tests/**", "/migrations/**", "/content/**",
                   "/messages/**", "project.inlang/settings.json", "flags/flags.json", "db/schema.sql",
-                  .env.example, openapi.json, pnpm-lock.yaml, flake.lock, "crates/**", Cargo.toml, Cargo.lock, deny.toml, "pyproject.toml", "uv.lock", "{{ project_slug | replace('-', '_') }}/**", "pubspec.yaml", "pubspec.lock", "lib/**", "test/**"]
+                  .env.example, openapi.json, pnpm-lock.yaml, flake.lock, "crates/**", Cargo.toml, Cargo.lock, deny.toml, "pyproject.toml", "uv.lock", "{{ project_slug | replace('-', '_') }}/**", "pubspec.yaml", "pubspec.lock", "lib/**", "test/**", "project.godot", "export_presets.cfg", "scenes/**", "scripts/tests/**", "scripts/counter.gd", "scripts/main.gd"]
 # Process kinds (workspace, rust-cli, ...) are the substrate only: no web app, database, auth or pnpm manifest.
 # Copier renders _exclude with Jinja and splits the result on line breaks, so one block lists every app-only path.
 _exclude:
@@ -96,6 +96,15 @@ _exclude:
     scripts/eval.py
     .github/workflows/python-check.yml{% else %}.nonexistent-sentinel{% endif %}
   - |
+    {% if kind != 'godot' %}project.godot
+    export_presets.cfg
+    scenes
+    scripts/counter.gd
+    scripts/main.gd
+    scripts/tests
+    .github/workflows/godot-check.yml
+    docs/decisions/0010-godot.md{% else %}.nonexistent-sentinel{% endif %}
+  - |
     {% if kind != 'flutter' %}pubspec.yaml
     pubspec.lock
     lib
@@ -130,6 +139,9 @@ _message_after_copy: |
   {% elif kind == 'python-ml' -%}
   A Python ML project has no pnpm step: new-project.sh commits the scaffold, installs the hooks, and runs just doctor and just check.
   The first `uv sync` writes uv.lock: commit it.
+  {% elif kind == 'godot' -%}
+  A Godot project has no pnpm step: new-project.sh commits the scaffold, installs the hooks, and runs just doctor and just check.
+  Open the project once in the editor to install export templates before `just export-web`.
   {% elif kind == 'flutter' -%}
   A Flutter project has no pnpm step: new-project.sh commits the scaffold, installs the hooks, and runs just doctor and just check.
   Run `just platform` once and commit the generated directory; the first `flutter pub get` writes pubspec.lock.
@@ -165,7 +177,7 @@ npm_scope:
 kind:
   type: str
   default: web
-  help: "Project kind: web, service, workspace (process only, any stack), rust-cli, python-ml, flutter, or a planned stack."
+  help: "Project kind: web, service, workspace (process only, any stack), rust-cli, python-ml, flutter, godot, or a planned stack."
   choices:
     "web = TanStack Start (React 19 SSR) inside Hono, plus Postgres, auth, jobs, email and flags": web
     "service = Hono + Zod OpenAPI API on @hono/node-server, plus Postgres, auth, jobs, email and flags": service
@@ -173,15 +185,22 @@ kind:
     "rust-cli = Rust CLI (clap, cargo workspace) with fmt, clippy, nextest, cargo-deny and cargo-audit gates": rust-cli
     "python-ml = Python ML (uv, numpy example, deterministic training) with ruff, pyright, pytest+hypothesis and pip-audit gates": python-ml
     "flutter = Flutter app (Dart) with dart format, flutter analyze, flutter test and a release build": flutter
+    "godot = Godot 4 game (GDScript) with headless import, gdlint, tests and a scene-boot smoke": godot
     "library = tsup + typedoc (planned, not implemented in this version)":
       value: library
-      validator: "not implemented in this version; choose web, service, workspace, rust-cli, python-ml or flutter"
-  validator: "{% if kind not in ['web', 'service', 'workspace', 'rust-cli', 'python-ml', 'flutter'] %}kind={{ kind }} is not implemented in this version (planned); choose web, service, workspace, rust-cli, python-ml or flutter{% endif %}"
+      validator: "not implemented in this version; choose web, service, workspace, rust-cli, python-ml, flutter or godot"
+  validator: "{% if kind not in ['web', 'service', 'workspace', 'rust-cli', 'python-ml', 'flutter', 'godot'] %}kind={{ kind }} is not implemented in this version (planned); choose web, service, workspace, rust-cli, python-ml, flutter or godot{% endif %}"
 node_major:
   type: int
   choices: [26, 24]
   default: 26
   help: "26 = Active LTS since 2026-10-28; 24 = Maintenance LTS (core agent scripts run on Node in every kind)"
+godot_renderer:
+  type: str
+  default: gl_compatibility
+  help: "godot only: gl_compatibility (default; required for the web export), forward_plus (desktop), or mobile"
+  choices: [gl_compatibility, forward_plus, mobile]
+  when: "{{ kind == 'godot' }}"
 with_playwright:
   type: bool
   default: "{{ kind in ['web', 'service'] }}"

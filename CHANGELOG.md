@@ -24,6 +24,9 @@ must come with a `_migrations` entry in `copier.yml`.
 - **Flutter pack** (`kind: flutter`): Dart/Flutter app with a counter example, unit and widget tests,
   `dart format` + `flutter analyze` + `flutter test` gates, a one-time `just platform` scaffold for the
   answered platform (`web` default or `linux`) and a CI release build. ADR 0009.
+- **Godot pack** (`kind: godot`): a Godot 4 project with a data-owned scene, logic in a testable script, a
+  minimal headless test runner, gdlint/gdformat, import + scene-boot gates, a committed web export preset,
+  and a documented export-template gap (nixpkgs ships no templates). ADR 0010.
 - Removed the expired `minimumReleaseAgeExclude` for better-auth 1.7.15.
 - **`kind: rust-cli` pack**: a cargo workspace (`crates/<project_slug>`) with clap, thiserror, nextest, clippy,
   cargo-deny, cargo-audit, llvm-cov and mutants gates, a pinned-action CI workflow and ADR 0007.

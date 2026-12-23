@@ -122,6 +122,38 @@ opencode
 - `lib/main.dart` - the widget entrypoint.
 - `test/` - unit and widget tests.
 - `plans/<slug>/{spec,plan,tasks}.md` - the mediator contract for every feature (`pipelines/README.md`).
+{% elif kind == 'godot' -%}
+# {{ project_name }}
+
+Generated from the vibe-forge Copier template (`godot` kind): a Godot 4 game project (GDScript) with the
+agent workflow, plans and gates. The template source and version are in `.copier-answers.yml`.
+
+## Quick start
+
+```sh
+direnv allow
+just import            # writes .godot/ and *.uid; commit the uid files
+just check
+just run               # the editor
+opencode
+```
+
+## Commands
+
+| Command | Purpose |
+| --- | --- |
+| `just check` | The fast gate: import, gdlint, headless tests, scene-boot smoke, agent-config |
+| `just test` / `just boot` | Logic tests headless / boot the main scene headless |
+| `just fmt` | gdformat over scripts |
+| `just export-web` | Web export (needs export templates installed in the editor) |
+| `just sync-tasks` / `just ready` | The dependency-ordered task queue from `plans/**/*.md` |
+
+## Layout
+
+- `scenes/` - scenes as data, edited in the editor.
+- `scripts/` - `counter.gd` (logic), `main.gd` (scene wiring), `tests/run_tests.gd` (headless runner).
+- `docs/decisions/0010-godot.md` - engine/tooling/export decisions.
+- `plans/<slug>/{spec,plan,tasks}.md` - the mediator contract for every feature (`pipelines/README.md`).
 {% else -%}
 version are recorded in `.copier-answers.yml`. How to work here: [docs/PLAYBOOK.md](docs/PLAYBOOK.md).
 What the agent is told: [AGENTS.md](AGENTS.md) (kept under 60 lines, reviewed like code). The stack and what it

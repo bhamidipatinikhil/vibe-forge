@@ -64,6 +64,23 @@ Process-only workspace: the agent workflow, plans and gates, with no app yet. Ad
 - Widgets stay thin: move logic into `lib/src/` and unit-test it; widget tests cover the wiring.
 - Every public class has a doc comment; `flutter analyze` must stay clean.
 - Commits: conventional, small; paste `just check`'s last lines as evidence.
+{% elif kind == 'godot' -%}
+# {{ project_name }}
+
+## Commands (run inside the Nix shell; direnv loads it)
+- Gate (what "done" means): `just check` (import, gdlint, headless tests, scene boot, agent-config); CI runs exactly this.
+- One test: edit `scripts/tests/run_tests.gd` and run `just test` · Boot the scene: `just boot`
+- Editor: `just run` · Format: `just fmt`
+- Export needs templates installed in the editor (`just export-web`); see `docs/decisions/0010-godot.md`.
+
+## Conventions
+- Scenes are data: `scenes/main.tscn` is edited in the Godot editor, never by hand. Keep logic in `scripts/counter.gd` so it is testable headless.
+- Re-import after asset changes (`just import`); never edit `.godot/` or `*.import` files. Commit `*.uid` files.
+- Use `%UniqueName` for nodes you reference from several scripts instead of long node paths.
+- GDScript is statically typed here: annotate variables, parameters and returns; snake_case functions/variables, PascalCase classes.
+- Assets need a licence entry in `docs/`; never commit signing keys or exported builds (`build/` is ignored).
+- Playtest checklist before merging gameplay: editor run, `just check`, one real play session.
+- Commits: conventional, small; paste `just check`'s last lines as evidence.
 {% else -%}
 # {{ project_name }}
 
