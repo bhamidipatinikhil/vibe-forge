@@ -6,10 +6,12 @@ pins Node, pnpm, Postgres 18, dbmate, Squawk, oasdiff, sops/age, Mailpit, k6, Pl
 the security scanners in `flake.lock`), ships a single `just check` quality gate wired into lefthook and CI, and records `.copier-answers.yml` so that `copier update` can carry it forward when this template
 changes.
 
-Two kinds are implemented. **`web`** (the default) is a TanStack Start (React 19, SSR) app served by a Hono API in
+Seven kinds are implemented. **`web`** (the default) is a TanStack Start (React 19, SSR) app served by a Hono API in
 one Node process; **`service`** is the Hono + Zod OpenAPI API alone. Both get Postgres (Kysely, dbmate), accounts
 (better-auth), jobs and cron (pg-boss), email (Resend, Mailpit locally), feature flags (OpenFeature + flagd) and
-Sentry next to OpenTelemetry. The full toolchain, the deliberate holds (TypeScript 7, pnpm 12) and what is not used
+Sentry next to OpenTelemetry. **`workspace`** is the process substrate only (agent workflow, plans, gates, docs; bring
+any stack). **`rust-cli`**, **`python-ml`**, **`flutter`** and **`godot`** are stack packs sharing the same substrate
+(rules and the boundary test: `docs/pack-contract.md`). The full toolchain, the deliberate holds (TypeScript 7, pnpm 12) and what is not used
 on purpose are in `template/docs/decisions/0002-stack.md.jinja`, which every project receives as its ADR 0002.
 
 The design and the evidence behind it are in the report this repository was scaffolded from; this README covers
@@ -70,10 +72,13 @@ Copier asks the questions declared in `copier.yml`; every answer is recorded in 
 | `project_slug` | str | `project_name` lower-cased, spaces to `-` | Package name, `OTEL_SERVICE_NAME`, directory names |
 | `github_owner` | str | (required) | GitHub user or org, written into `.github/CODEOWNERS` |
 | `npm_scope` | str | `""` | npm scope without the `@`; empty for an unscoped package name |
-| `kind` | choice | `web` | `web` (TanStack Start inside Hono) or `service` (Hono + Zod OpenAPI only); both carry the backend layers. `library` is listed but disabled, and rejected for `--data` too ("not implemented in this version") |
+| `kind` | choice | `web` | `web` (TanStack Start inside Hono), `service` (Hono + Zod OpenAPI only), `workspace` (process substrate only, any stack), `rust-cli`, `python-ml`, `flutter` or `godot`. `library` is listed but disabled, and rejected for `--data` too ("not implemented in this version") |
 | `node_major` | int | `26` | `26` = Active LTS since 2026-10-28, `24` = Maintenance LTS (flake + `engines` + Docker base image) |
 | `with_playwright` | bool | `true` | Playwright + axe e2e/security/smoke specs and the Nix-provided Chromium; `kind=web` requires it (Vitest browser mode, e2e and Lighthouse use that Chromium) |
 | `with_python` | bool | `false` | `python312` + `uv` with `UV_PYTHON` pinned to the Nix interpreter |
+| `gpu` | choice | `none` | `python-ml` only: `cuda` or `rocm` adds an optional torch extra (vendor wheel per `docs/gpu-support.md`); never used by CI |
+| `flutter_platform` | choice | `web` | `flutter` only: `web` or `linux`; the platform directory is generated once by `just platform` and committed |
+| `godot_renderer` | choice | `gl_compatibility` | `godot` only: `forward_plus` or `mobile`; written into `project.godot` |
 | `with_devcontainer` | bool | `false` | Planned (`.devcontainer/` for collaborators without Nix / Codespaces); only `false` is accepted until it exists |
 | `payments` | choice | `none` | `razorpay` (SDK + HMAC-verified webhook) or `polar` (SDK, API 2026-10 + Standard Webhooks), each with env keys, OpenAPI, access matrix and tests |
 | `with_ai` | bool | `false` | `@anthropic-ai/sdk` (Claude Opus 5.5, low effort, server-side refusal fallbacks) behind an authenticated `POST /api/v1/ai/summarize` |
@@ -417,7 +422,7 @@ Implemented in this version, for `kind: web` and `kind: service`:
   content-collections + MDX, JSON-LD, satori OG images, web-vitals as OTel metrics, Sentry React; Vitest browser mode,
   jsx-a11y + react-hooks, size-limit, Lighthouse CI, axe on every page, a CSP and account-flow e2e suite.
 - **Optional integrations**: Razorpay or Polar webhooks, the Anthropic SDK, charts, rich text (Copier questions).
-- **Gates**: everything from 0.1 plus local Squawk, shellcheck, Claude hook tests, the TanStack server-function ban,
+- **Gates**: everything from 0.1 plus local Squawk, shellcheck, the OpenCode permission check (`agent-config`), the TanStack server-function ban,
   oasdiff against `origin/main`, the `--check` generators, and the "not using, on purpose" list enforced by
   `verify-install.sh` and dependency-cruiser.
 - **Feature work**:
@@ -430,6 +435,19 @@ Implemented in this version, for `kind: web` and `kind: service`:
 - **CI/CD**: the workflows of 0.1 (`ci`, `secpass`, `supply-chain`, `deploy`, `migrations`, `template-update`), now with a
   root `Dockerfile` (digest-pinned base, non-root), migrations before deploy, and scanners that run the app in production
   mode on a throwaway database.
+
+The other kinds share the same substrate and have their own gates:
+
+- **`workspace`**: no app, database or auth. `just check` = markdownlint, shellcheck, secret scan, docs-drift,
+  agent-config.
+- **`rust-cli`**: cargo workspace. `just check` = rustfmt, clippy `-D warnings`, nextest, cargo-deny, docs-drift,
+  agent-config; `just ci` adds cargo-audit, coverage, mutation tests and a release-binary smoke.
+- **`python-ml`**: uv project with a deterministic numpy example. `just check` = ruff format/check, pyright strict,
+  pytest+hypothesis+coverage, train/eval smoke, agent-config; `just ci` adds pip-audit.
+- **`flutter`**: dart format, flutter analyze, flutter test; `just platform` generates the platform directory once
+  and `just build` produces the release artifact.
+- **`godot`**: headless import, gdlint, a GDScript test runner and a scene-boot smoke; export templates are a
+  documented gap (no nixpkgs package), so `just export-web` is the manual step.
 
 Roadmap (declared but not generated yet):
 
@@ -461,7 +479,7 @@ Live test outcome (this machine):
 | 1 | Security vulnerabilities (app-level) | Partial | Semgrep CE on staged files (`lefthook.yml` job `sast`) and in `just ci` (`justfile.jinja` recipe `sast`); Hono secure-headers with an enforcing nonce CSP, body-limit and csrf (`src/app/security.ts.jinja`, tested in `src/app/security.test.ts`); better-auth with its origin check pinned on in tests too (`src/infra/auth.ts`); the authz suite (`tests/security/*`, `secpass.yml`). Missing: CodeQL `security-extended` is a GitHub setting (PLAYBOOK Day 0); no Postgres row-level security yet (every query is scoped in code). |
 | 2 | Security hardening / secpass@1 | Partial | `secpass.yml` runs the app in production mode on a throwaway migrated Postgres and defines secpass@1: `authz-e2e` (Playwright ASVS V8: every documented operation is in `access-matrix.ts`, every anonymous status is pinned, `GET /api/v1/me` proves an authenticated route rejects anonymous callers), `api-fuzz` (Schemathesis, `not_a_server_error`), `zap-baseline`, `nuclei-nightly`. Missing: role-matrix and IDOR cases need roles and per-user resources, which the scaffold does not have yet. |
 | 3 | Secrets & credential exposure | Implemented | gitleaks on staged changes and a `no-secret-files` job (`lefthook.yml`); gitleaks + TruffleHog `--results=verified,unknown --fail` over the history (`justfile.jinja` recipe `secrets`, in `just ci`); read-deny on `.env*`, `secrets/**`, key files and `~/.ssh` etc. (`opencode.jsonc`); edit-deny on the same paths and on the agent's own config; t3-env schema (`src/env.ts.jinja`, server side only); sops/op injection documented in `.envrc`, the generated `.env.example` (`scripts/env-example.ts.jinja`, checked by `just env-check`), `README.md.jinja`. GitHub push protection is a repository setting (on by default for public repositories), not a file. |
-| 4 | Dependency integrity & supply chain | Implemented | Frozen installs (`new-project.sh`, `ci.yml`, `secpass.yml`, `deploy.yml`, `supply-chain.yml`); `pnpm-workspace.yaml.jinja` (`minimumReleaseAge: 4320`, `strictDepBuilds` + reviewed `allowBuilds`, `blockExoticSubdeps`, `trustPolicy: no-downgrade`); `supply-chain.yml` (OSV-Scanner PR diff and full scan, `dependency-review-action` `fail-on-severity: moderate`, zizmor, Socket Firewall `sfw pnpm install`, `npm audit signatures`, cdxgen SBOM + Grype SARIF); every `uses:` SHA-pinned, zizmor on changed workflows in `lefthook.yml`; `renovate.json` `config:best-practices` + digest pinning; `guard.sh` blocks `--no-frozen-lockfile`, `nix flake update` and policy weakening. `harden-runner` is in `egress-policy: audit`, not block. |
+| 4 | Dependency integrity & supply chain | Implemented | Frozen installs (`new-project.sh`, `ci.yml`, `secpass.yml`, `deploy.yml`, `supply-chain.yml`); `pnpm-workspace.yaml.jinja` (`minimumReleaseAge: 4320`, `strictDepBuilds` + reviewed `allowBuilds`, `blockExoticSubdeps`, `trustPolicy: no-downgrade`); `supply-chain.yml` (OSV-Scanner PR diff and full scan, `dependency-review-action` `fail-on-severity: moderate`, zizmor, Socket Firewall `sfw pnpm install`, `npm audit signatures`, cdxgen SBOM + Grype SARIF); every `uses:` SHA-pinned, zizmor on changed workflows in `lefthook.yml`; `renovate.json` `config:best-practices` + digest pinning; `opencode.jsonc` permission rules ask or deny installs, pushes, destructive commands and secret paths (the Claude adapter's `guard.sh` is gone, ADR 0005). `harden-runner` is in `egress-policy: audit`, not block. |
 | 5 | Dependency hallucination / slopsquatting | Partial | `ask` on `pnpm add`, `pnpm install`, `pnpm dlx`, `npx`, `uv`/`pip` installs and `Edit(package.json)`, `Edit(pnpm-workspace.yaml)` (`opencode.jsonc`); release-age cooldown in `pnpm-workspace.yaml.jinja`; frozen CI install as the backstop; OSV/Socket/SBOM in CI. Missing: no pre-install registry existence/age check (the Claude hook was not ported; ADR 0005). |
 | 6 | Maintainability | Implemented | Biome `noExcessiveCognitiveComplexity` 15 and `noExcessiveLinesPerFile` 300 as errors (`biome.json`; the line limit counts JS/TS files, not JSON or YAML); jscpd `--baseline-from-ref origin/main --fail-on-new-clones` + `threshold: 3` (`justfile.jinja` recipe `dup`, `.jscpd.json`); knip default and `--production` with every rule an error (`knip.json`); dependency-cruiser layers (`.dependency-cruiser.cjs`); ast-grep rules (`rules/*.yml`, `sgconfig.yml`). `AGENTS.md` states the same limits as conventions. |
 | 7 | Documentation drift | Partial | TypeDoc `notDocumented`/`notExported`/`invalidLink` with `treatValidationWarningsAsErrors` (`typedoc.json`, `justfile.jinja` recipe `docs`); `scripts/docs-drift.sh` (`src/` change needs `docs/`, README, CHANGELOG or `.changeset/`, or `#no-docs <reason>`; `.dependency-cruiser.cjs` change needs a new ADR); committed `openapi.json` diffed by `scripts/emit-openapi.ts --check`. Missing: generated client types and `llms.txt` diffs; the quarterly `/doctor prompt-audit` is a `docs/PLAYBOOK.md` ritual, not a job. |
@@ -534,8 +552,9 @@ Live test outcome (this machine):
   `egress-policy: audit`; `.zap/rules.tsv` ignores the Secure-cookie rule (plain HTTP on the runner).
 - Gates that disappear with an answer: `with_playwright=false` (service only) renders no `tests/e2e`, `tests/security`
   or `tests/smoke`, and the Playwright steps in `ci.yml`, `secpass.yml` and `deploy.yml` become `::notice::` lines.
-- Declared but rejected answers: `kind: library`, `with_devcontainer: true`, and `with_playwright: false` with
-  `kind: web` fail validation in `copier.yml`.
+- Declared but rejected answers: `kind: library`, `with_devcontainer: true`, `with_playwright: false` with
+  `kind: web`, `with_playwright: true` for non-app kinds, payments or `with_ai` for `workspace`, and `with_ai` for
+  `python-ml`, `flutter` and `godot` fail validation in `copier.yml`.
 - Known gaps tracked in the metric table below: when a future release changes code projects own (`src/env.ts`,
   `src/index.ts`, `src/infra/server.ts`, `src/app/app.ts` and some tests are project-owned, so `copier update`
   cannot rewrite them), its CHANGELOG entry says "Manual upgrade from vX" with the steps in
