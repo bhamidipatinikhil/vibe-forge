@@ -11,7 +11,8 @@
 {%- if kind == 'web' %}
 		"dev": "node --watch --import tsx --import ./src/instrumentation.ts scripts/dev.ts",
 		"build": "tsx scripts/gen.ts && vite build && tsc -p tsconfig.build.json",
-		"gen": "tsx scripts/gen.ts",
+		"gen": "tsx scripts/gen.ts && pnpm run gen:ui",
+		"gen:ui": "tsr generate && paraglide-js compile --project ./project.inlang --outdir ./src/ui/paraglide --strategy cookie preferredLanguage baseLocale && content-collections build",
 {%- else %}
 		"dev": "node --import tsx --import ./src/instrumentation.ts --watch src/index.ts",
 		"build": "tsc -p tsconfig.build.json",
@@ -129,8 +130,10 @@
 		"@commitlint/cli": "21.2.4",
 		"@commitlint/config-conventional": "21.2.4",
 {%- if kind == 'web' %}
+		"@content-collections/cli": "0.1.10",
 		"@content-collections/core": "0.15.3",
 		"@content-collections/vite": "0.3.1",
+		"@tanstack/router-cli": "1.168.2",
 {%- endif %}
 		"@eslint/compat": "2.1.1",
 		"@fast-check/vitest": "0.5.0",

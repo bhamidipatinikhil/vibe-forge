@@ -156,7 +156,7 @@ check: {% if kind == 'web' %}gen {% endif %}typecheck lint test deadcode arch du
 {%- if kind == 'web' %}
 # Generated web sources (route tree, Paraglide messages, content collections), git-ignored; every gate below reads them.
 gen:
-    pnpm exec tsx scripts/gen.ts
+    pnpm run gen
 {%- endif %}
 typecheck:
     pnpm exec tsc --noEmit
