@@ -1,0 +1,15 @@
+# Paths the python-ml pack owns in a render diff against kind=workspace.
+# Everything else it changes must be a core extension point (tests/packs/core-extension-points.txt).
+# boundary.sh renders with tests/answers/default-service.yml, so the package directory is gate_test_service.
+gate_test_service/*
+pyproject.toml
+configs/*
+data/.gitkeep
+models/.gitkeep
+notebooks/*
+model_card.md
+docs/gpu-support.md
+scripts/train.py
+scripts/eval.py
+.github/workflows/python-check.yml
+docs/decisions/0008-python-ml.md

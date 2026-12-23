@@ -41,7 +41,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        answers: [default-web, default-service, web-full, web-polar-node24, no-playwright-node24, python-scoped, workspace, rust-cli]
+        answers: [default-web, default-service, web-full, web-polar-node24, no-playwright-node24, python-scoped, workspace, rust-cli, python-ml]
     env:
       ANSWERS: ${{ matrix.answers }}
     steps:

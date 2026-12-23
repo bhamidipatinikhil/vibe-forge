@@ -1,0 +1,35 @@
+"""Train the example model from a TOML config."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import tomllib
+from pathlib import Path
+
+from {{ project_slug | replace('-', '_') }}.data import make_dataset
+from {{ project_slug | replace('-', '_') }}.model import LogisticRegression
+
+
+def main() -> int:
+    """Train and write a JSON checkpoint."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--config", type=Path, default=Path("configs/tiny.toml"))
+    parser.add_argument("--out", type=Path, default=Path("models/smoke.json"))
+    args = parser.parse_args()
+    config = tomllib.loads(args.config.read_text(encoding="utf-8"))
+    seed = int(config["seed"])
+    features, labels = make_dataset(int(config["data"]["n_samples"]), seed)
+    model = LogisticRegression(
+        learning_rate=float(config["learning_rate"]),
+        epochs=int(config["epochs"]),
+        seed=seed,
+    ).fit(features, labels)
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text(json.dumps(model.to_dict(), indent=2) + "\n", encoding="utf-8")
+    print(f"train accuracy {model.accuracy(features, labels):.3f} -> {args.out}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

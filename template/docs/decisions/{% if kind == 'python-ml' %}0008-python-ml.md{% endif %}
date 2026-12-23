@@ -1,0 +1,36 @@
+# 0008: Python ML pack
+
+Date: 2026-12-23
+Status: Accepted
+
+## Context
+
+`kind: python-ml` generates a training project that has to share the L0 substrate (mediator contract,
+OpenCode harness, docs-with-code, secrets policy, update path) without inheriting the Node app tree.
+The example must run on CPU in CI, stay deterministic, and never encourage committing data or models.
+
+## Decision
+
+- **Flat package, colocated tests.** `<package>/` holds `data.py`, `model.py` and `tests/`. The web app owns
+  the root `src/` and `tests/`, so the pack avoids both. `pyproject.toml` sets `testpaths` and the hatch
+  wheel package accordingly.
+- **uv owns the environment.** The flake supplies Python 3.12, uv, ruff, pyright and pip-audit; project
+  dependencies (numpy, pytest, hypothesis, coverage) come from `pyproject.toml` via uv. No `uv.lock` is
+  shipped: it embeds the rendered project name, so the first `uv lock` writes it and the project commits it.
+- **A real but tiny example**: synthetic two-class data and logistic regression in numpy. `scripts/train.py`
+  reads a TOML config and writes JSON; `scripts/eval.py` enforces the config's accuracy threshold.
+- **Determinism is a gate**: `fit` resets parameters from the seed, and a test trains twice with the same
+  seed and asserts identical parameters. No GPU is ever used by `just check` or CI.
+- **No pickle.** Checkpoints are JSON (`ModelState`), and the docs forbid pickle/joblib artifacts.
+- **GPU is opt-in**: the `gpu` answer (`none`, `cuda`, `rocm`) only adds an optional torch extra and selects
+  the guidance in `docs/gpu-support.md`. Vendor wheels are installed per that document; CI stays CPU.
+- **Gates**: `just check` = ruff format check, ruff, pyright strict on the package, pytest with coverage,
+  train+eval smoke, agent-config. `just ci` adds pip-audit.
+- **CI**: `.github/workflows/python-check.yml` runs `just ci` inside the same Nix shell with the same
+  pinned actions as the other packs.
+
+## Consequences
+
+- The example has no deep-learning dependency by default, so the gate is fast and CPU-only.
+- A user adding torch keeps it out of the default extra and out of CI.
+- Model artifacts and datasets stay git-ignored; the model card records provenance.

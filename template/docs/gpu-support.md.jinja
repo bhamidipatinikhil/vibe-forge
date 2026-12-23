@@ -1,0 +1,18 @@
+# GPU support
+
+CPU is the default and what CI runs. The `gpu` answer selects an optional extra
+(`{{ gpu }}`); no extra is installed by `just check`.
+
+| Hardware | Training | Inference | Notes |
+| --- | --- | --- | --- |
+| NVIDIA (CUDA) | supported | supported | Install the CUDA torch wheel; `just doctor` detects `nvidia-smi`. |
+| AMD discrete (ROCm) | supported with caveats | supported | On NixOS enable ROCm per package and add your user to `render`/`video`; check the ROCm support list for your card. |
+| Steam Deck APU (gfx1033) | not recommended | Vulkan GGUF works | ROCm does not officially support it, and 2026 APU testing found numerically wrong PyTorch ROCm training (NaN loss, bad gradients) even with `HSA_OVERRIDE_GFX_VERSION`. Measure before trusting any result. |
+| CPU | small experiments | yes | The gate path; deterministic and always available. |
+
+Rules of thumb:
+
+- Pin the vendor wheel you tested; PyPI `torch` is CPU-only on Linux.
+- Never put GPU runs in CI or in `just check`.
+- Record the device, driver and ROCm/CUDA version in the run config when a
+  result depends on them.

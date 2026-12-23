@@ -17,6 +17,10 @@ must come with a `_migrations` entry in `copier.yml`.
   them; `just ready` shows the unblocked queue.
 - **Update path**: `template-test.yml` fails when no previous `v*` tag exists instead of silently skipping the
   update check.
+- **Python ML pack** (`kind: python-ml`): a flat package with colocated tests, uv-managed environment, a
+  deterministic numpy example (train/eval scripts, TOML configs), ruff + pyright strict + pytest/hypothesis +
+  coverage gates, pip-audit in CI, a model card, JSON-only checkpoints and an opt-in `gpu` answer
+  (`none`/`cuda`/`rocm`) documented in `docs/gpu-support.md`. ADR 0008.
 - Removed the expired `minimumReleaseAgeExclude` for better-auth 1.7.15.
 - **`kind: rust-cli` pack**: a cargo workspace (`crates/<project_slug>`) with clap, thiserror, nextest, clippy,
   cargo-deny, cargo-audit, llvm-cov and mutants gates, a pinned-action CI workflow and ADR 0007.

@@ -19,7 +19,7 @@
           browsers = pkgs.playwright-driver.browsers-chromium.override { withChromiumHeadlessShell = true; };   # Playwright 1.59 runs headless tests on the "chromium headless shell"; plain browsers-chromium omits it (nixpkgs default withChromiumHeadlessShell = false)
           {%- endif %}
           toolchain = with pkgs; [
-            {%- if with_python %}
+            {%- if with_python or kind == 'python-ml' %}
             python312 uv                                          # listed first on purpose: semgrep propagates its own python3 (3.13) onto PATH right after itself, and PATH follows list order, so python312 must precede it for `python` to match UV_PYTHON
             {%- else %}
             python3                                               # some linters (semgrep) expect `python` on PATH; with_python supplies python312 instead
@@ -40,6 +40,9 @@
             cargo rustc clippy rustfmt cargo-nextest cargo-deny cargo-audit cargo-llvm-cov cargo-mutants
             rust-analyzer                                         # LSP for Rust in the editor and the agent
             shellcheck trufflehog zizmor
+            {%- elif kind == 'python-ml' %}
+            ruff pyright pip-audit
+            shellcheck trufflehog
             {%- else %}
             shellcheck trufflehog
             {%- endif %}
@@ -52,7 +55,7 @@
             PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
             PLAYWRIGHT_VERSION = pkgs.playwright-driver.version;
             {%- endif %}
-            {%- if with_python %}
+            {%- if with_python or kind == 'python-ml' %}
             UV_PYTHON = "${pkgs.python312}/bin/python";
             UV_PYTHON_DOWNLOADS = "never";
             {%- endif %}

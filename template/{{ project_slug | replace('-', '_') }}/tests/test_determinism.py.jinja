@@ -1,0 +1,16 @@
+"""Same seed, same parameters: the gate that makes runs reproducible."""
+
+from __future__ import annotations
+
+import numpy as np
+
+from {{ project_slug | replace('-', '_') }}.data import make_dataset
+from {{ project_slug | replace('-', '_') }}.model import LogisticRegression
+
+
+def test_same_seed_same_parameters() -> None:
+    features, labels = make_dataset(200, seed=11)
+    first = LogisticRegression(seed=11).fit(features, labels)
+    second = LogisticRegression(seed=11).fit(features, labels)
+    np.testing.assert_array_equal(first.weights, second.weights)
+    assert first.bias == second.bias

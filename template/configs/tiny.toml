@@ -1,0 +1,8 @@
+# Experiment config: everything that changes a run belongs here, not in code.
+seed = 7
+learning_rate = 0.1
+epochs = 200
+min_accuracy = 0.8
+
+[data]
+n_samples = 400

@@ -37,3 +37,18 @@ CLAUDE.md.bak
 
 # Rust build output
 target/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+htmlcov/
+*.egg-info/
+data/*
+!data/.gitkeep
+models/*
+!models/.gitkeep

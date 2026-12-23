@@ -67,6 +67,36 @@ doctor:
     opencode --version
     @echo "doctor OK. Start OpenCode from the dev shell so direnv sees the Nix toolchain."
 
+{% elif kind == 'python-ml' %}
+# The fast gate: formatting, lint, types, tests and a deterministic train/eval smoke.
+check: fmt-check lint typecheck test smoke agent-config
+
+fmt:
+    uv run ruff format .
+fmt-check:
+    uv run ruff format --check .
+lint:
+    uv run ruff check .
+typecheck:
+    uv run pyright
+test:
+    uv run pytest --cov --cov-report=term-missing
+# Same seed twice must produce identical parameters; eval enforces the config threshold.
+smoke:
+    uv run python scripts/train.py --out models/smoke.json
+    uv run python scripts/eval.py --checkpoint models/smoke.json
+audit:
+    uv run pip-audit
+build:
+    uv build
+ci: check audit
+doctor:
+    python --version
+    uv --version
+    @if command -v nvidia-smi >/dev/null 2>&1; then nvidia-smi --query-gpu=name --format=csv,noheader; elif command -v rocminfo >/dev/null 2>&1; then rocminfo | grep -m1 'Name:'; else echo "no GPU tooling detected; CPU is the default (docs/gpu-support.md)"; fi
+    opencode --version
+    @echo "doctor OK. Start OpenCode from the dev shell so direnv sees the Nix toolchain."
+
 {% else %}
 # The one gate. lefthook pre-push and CI run exactly `nix develop .#quiet -c just check`.
 check: {% if kind == 'web' %}gen {% endif %}typecheck lint test deadcode arch dup docs db-check agent-config

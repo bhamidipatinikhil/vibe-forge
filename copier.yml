@@ -13,7 +13,7 @@ _answers_file: .copier-answers.yml
 # project's own code, so an update must not reset them to the template's copy either.
 _skip_if_exists: [README.md, "docs/decisions/*.md", "/src/**", "/tests/**", "/migrations/**", "/content/**",
                   "/messages/**", "project.inlang/settings.json", "flags/flags.json", "db/schema.sql",
-                  .env.example, openapi.json, pnpm-lock.yaml, flake.lock, "crates/**", Cargo.toml, Cargo.lock, deny.toml]
+                  .env.example, openapi.json, pnpm-lock.yaml, flake.lock, "crates/**", Cargo.toml, Cargo.lock, deny.toml, "pyproject.toml", "uv.lock", "{{ project_slug | replace('-', '_') }}/**"]
 # Process kinds (workspace, rust-cli, ...) are the substrate only: no web app, database, auth or pnpm manifest.
 # Copier renders _exclude with Jinja and splits the result on line breaks, so one block lists every app-only path.
 _exclude:
@@ -82,6 +82,19 @@ _exclude:
     Cargo.lock
     deny.toml
     crates{% else %}.nonexistent-sentinel{% endif %}
+  - |
+    {% if kind != 'python-ml' %}{{ project_slug | replace('-', '_') }}
+    pyproject.toml
+    uv.lock
+    configs
+    data
+    models
+    notebooks
+    model_card.md
+    docs/gpu-support.md
+    scripts/train.py
+    scripts/eval.py
+    .github/workflows/python-check.yml{% else %}.nonexistent-sentinel{% endif %}
 # Entries run during `copier update` when the project crosses the version: add one when a file is renamed/removed,
 # or when a release needs a hand merge of project-owned files (then CHANGELOG.md says "Manual upgrade from <tag>").
 # Projects follow the template's main branch (new-project.sh and template-update.yml pass --vcs-ref main), and a
@@ -106,6 +119,9 @@ _message_after_copy: |
   {% elif kind == 'rust-cli' -%}
   A Rust CLI has no pnpm step: new-project.sh commits the scaffold, installs the hooks, and runs just doctor and just check.
   The first `cargo build` writes Cargo.lock: commit it.
+  {% elif kind == 'python-ml' -%}
+  A Python ML project has no pnpm step: new-project.sh commits the scaffold, installs the hooks, and runs just doctor and just check.
+  The first `uv sync` writes uv.lock: commit it.
   {% else -%}
   new-project.sh now continues on its own: git init, first pnpm install --no-frozen-lockfile (the shipped
   pnpm-lock.yaml matches the default answers and is re-locked for others), bash scripts/bootstrap-generated.sh
@@ -138,16 +154,17 @@ npm_scope:
 kind:
   type: str
   default: web
-  help: "Project kind: web, service, workspace (process only, any stack), rust-cli, or a planned stack."
+  help: "Project kind: web, service, workspace (process only, any stack), rust-cli, python-ml, or a planned stack."
   choices:
     "web = TanStack Start (React 19 SSR) inside Hono, plus Postgres, auth, jobs, email and flags": web
     "service = Hono + Zod OpenAPI API on @hono/node-server, plus Postgres, auth, jobs, email and flags": service
     "workspace = process substrate only (agent workflow, plans, gates, docs); bring any stack": workspace
     "rust-cli = Rust CLI (clap, cargo workspace) with fmt, clippy, nextest, cargo-deny and cargo-audit gates": rust-cli
+    "python-ml = Python ML (uv, numpy example, deterministic training) with ruff, pyright, pytest+hypothesis and pip-audit gates": python-ml
     "library = tsup + typedoc (planned, not implemented in this version)":
       value: library
-      validator: "not implemented in this version; choose web, service, workspace or rust-cli"
-  validator: "{% if kind not in ['web', 'service', 'workspace', 'rust-cli'] %}kind={{ kind }} is not implemented in this version (planned); choose web, service, workspace or rust-cli{% endif %}"
+      validator: "not implemented in this version; choose web, service, workspace, rust-cli or python-ml"
+  validator: "{% if kind not in ['web', 'service', 'workspace', 'rust-cli', 'python-ml'] %}kind={{ kind }} is not implemented in this version (planned); choose web, service, workspace, rust-cli or python-ml{% endif %}"
 node_major:
   type: int
   choices: [26, 24]
@@ -162,6 +179,12 @@ with_python:
   type: bool
   default: false
   help: "python312 + uv with UV_PYTHON pinned to the Nix interpreter"
+gpu:
+  type: str
+  default: none
+  help: "python-ml only: none (CPU, the default), cuda or rocm (optional torch extra; see docs/gpu-support.md)"
+  choices: [none, cuda, rocm]
+  when: "{{ kind == 'python-ml' }}"
 # Declared (the report's question set) but not implemented: no .devcontainer/ is generated yet, so `true` is
 # rejected instead of silently doing nothing. Drop the validator when the feature ships.
 with_devcontainer:

@@ -58,6 +58,39 @@ opencode
 - `crates/{{ project_slug }}/src/main.rs` - clap parsing and exit codes.
 - `crates/{{ project_slug }}/tests/cli.rs` - process-boundary tests (assert_cmd).
 - `plans/<slug>/{spec,plan,tasks}.md` - the mediator contract for every feature (`pipelines/README.md`).
+{% elif kind == 'python-ml' -%}
+# {{ project_name }}
+
+Generated from the vibe-forge Copier template (`python-ml` kind): a deterministic Python training project
+(uv, numpy example, ruff, pyright, pytest+hypothesis), with the agent workflow, plans and gates. The
+template source and version are in `.copier-answers.yml`.
+
+## Quick start
+
+```sh
+direnv allow
+uv sync                # writes uv.lock; commit it
+just check
+opencode
+```
+
+## Commands
+
+| Command | Purpose |
+| --- | --- |
+| `just check` | The fast gate: ruff format check, ruff, pyright strict, pytest+coverage, deterministic train/eval smoke |
+| `just ci` | `check` plus pip-audit |
+| `just smoke` / `just build` | Train+eval the tiny model / build the wheel |
+| `just sync-tasks` / `just ready` | The dependency-ordered task queue from `plans/**/*.md` |
+| `just harvest-init <feature>` / `just prune-scratch` | Ephemeral reference scratchpad, then delete it after distilling |
+
+## Layout
+
+- `{{ project_slug | replace('-', '_') }}/data.py`, `{{ project_slug | replace('-', '_') }}/model.py` - the example dataset and model.
+- `{{ project_slug | replace('-', '_') }}/tests/` - pytest and hypothesis.
+- `scripts/train.py`, `scripts/eval.py` - entrypoints; `configs/tiny.toml` holds the parameters.
+- `docs/gpu-support.md` - CUDA/ROCm reality, including the Steam Deck APU caveat.
+- `plans/<slug>/{spec,plan,tasks}.md` - the mediator contract for every feature (`pipelines/README.md`).
 {% else -%}
 version are recorded in `.copier-answers.yml`. How to work here: [docs/PLAYBOOK.md](docs/PLAYBOOK.md).
 What the agent is told: [AGENTS.md](AGENTS.md) (kept under 60 lines, reviewed like code). The stack and what it

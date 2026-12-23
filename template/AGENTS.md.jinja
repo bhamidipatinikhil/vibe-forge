@@ -32,6 +32,24 @@ Process-only workspace: the agent workflow, plans and gates, with no app yet. Ad
 - Remove what you stop using in the same change. Update `docs/`, README or CHANGELOG with `crates/` changes (`docs-drift.sh` enforces it).
 - Commits: conventional, small; paste `just check`'s last lines as evidence.
 - Secrets are read-denied by `opencode.jsonc`; run with `sops exec-env` and never paste a secret into a command.
+{% elif kind == 'python-ml' -%}
+# {{ project_name }}
+
+## Commands (run inside the Nix shell; direnv loads it)
+- Gate (what "done" means): `just check` (ruff format check, ruff, pyright strict, pytest+coverage, deterministic train/eval smoke); `just ci` adds pip-audit. CI runs exactly `just ci`.
+- One test: `uv run pytest {{ project_slug | replace('-', '_') }}/tests/test_model.py -k <filter>`
+- New dependency: `uv add <name>` (asks); commit `uv.lock` with it.
+- Train: `uv run python scripts/train.py --config configs/tiny.toml` · Evaluate: `uv run python scripts/eval.py`
+
+## Conventions
+- Layout: `{{ project_slug | replace('-', '_') }}/` is the package (`data.py`, `model.py`), tests beside it in `{{ project_slug | replace('-', '_') }}/tests/`; `scripts/` are thin entrypoints; `configs/` holds experiment parameters.
+- Never commit datasets, checkpoints or notebook outputs: `data/` and `models/` are git-ignored and the model card records provenance.
+- Seed everything from the config; a run must be reproducible from `(config, seed)` alone.
+- Config-driven experiments: no hyperparameter literals in code.
+- No pickle/joblib artifacts: checkpoints are JSON (`ModelState`).
+- Notebooks are exploration, never the source of truth: promote code with a test.
+- GPU runs are opt-in and never in CI (`docs/gpu-support.md`).
+- Commits: conventional, small; paste `just check`'s last lines as evidence.
 {% else -%}
 # {{ project_name }}
 
