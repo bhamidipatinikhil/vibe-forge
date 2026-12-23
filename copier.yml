@@ -13,12 +13,12 @@ _answers_file: .copier-answers.yml
 # project's own code, so an update must not reset them to the template's copy either.
 _skip_if_exists: [README.md, "docs/decisions/*.md", "src/**", "tests/**", "migrations/**", "content/**",
                   "messages/**", "project.inlang/settings.json", "flags/flags.json", "db/schema.sql",
-                  .env.example, openapi.json, pnpm-lock.yaml, flake.lock]
-# The workspace kind is the process substrate only: no app, database, auth or package manifest. Copier renders
-# _exclude with Jinja and splits the result on line breaks, so one block lists every app-only path.
+                  .env.example, openapi.json, pnpm-lock.yaml, flake.lock, "crates/**", Cargo.toml, Cargo.lock, deny.toml]
+# Process kinds (workspace, rust-cli, ...) are the substrate only: no web app, database, auth or pnpm manifest.
+# Copier renders _exclude with Jinja and splits the result on line breaks, so one block lists every app-only path.
 _exclude:
   - |
-    {% if kind == 'workspace' %}src
+    {% if kind not in ['web', 'service'] %}src
     tests
     migrations
     db
@@ -77,6 +77,11 @@ _exclude:
     .github/workflows/ci.yml{% else %}.nonexistent-sentinel{% endif %}
   - |
     {% if kind != 'workspace' %}.github/workflows/workspace-check.yml{% else %}.nonexistent-sentinel{% endif %}
+  - |
+    {% if kind != 'rust-cli' %}Cargo.toml
+    Cargo.lock
+    deny.toml
+    crates{% else %}.nonexistent-sentinel{% endif %}
 # Entries run during `copier update` when the project crosses the version: add one when a file is renamed/removed,
 # or when a release needs a hand merge of project-owned files (then CHANGELOG.md says "Manual upgrade from <tag>").
 # Projects follow the template's main branch (new-project.sh and template-update.yml pass --vcs-ref main), and a
@@ -98,6 +103,9 @@ _message_after_copy: |
   Rendered {{ project_name }} into {{ _copier_conf.dst_path }}.
   {% if kind == 'workspace' -%}
   A workspace has no app: new-project.sh commits the scaffold, installs the hooks, and runs just doctor and just check.
+  {% elif kind == 'rust-cli' -%}
+  A Rust CLI has no pnpm step: new-project.sh commits the scaffold, installs the hooks, and runs just doctor and just check.
+  The first `cargo build` writes Cargo.lock: commit it.
   {% else -%}
   new-project.sh now continues on its own: git init, first pnpm install --no-frozen-lockfile (the shipped
   pnpm-lock.yaml matches the default answers and is re-locked for others), bash scripts/bootstrap-generated.sh
@@ -130,25 +138,26 @@ npm_scope:
 kind:
   type: str
   default: web
-  help: "Project kind: web, service, workspace (process only, any stack) or a planned stack."
+  help: "Project kind: web, service, workspace (process only, any stack), rust-cli, or a planned stack."
   choices:
     "web = TanStack Start (React 19 SSR) inside Hono, plus Postgres, auth, jobs, email and flags": web
     "service = Hono + Zod OpenAPI API on @hono/node-server, plus Postgres, auth, jobs, email and flags": service
     "workspace = process substrate only (agent workflow, plans, gates, docs); bring any stack": workspace
+    "rust-cli = Rust CLI (clap, cargo workspace) with fmt, clippy, nextest, cargo-deny and cargo-audit gates": rust-cli
     "library = tsup + typedoc (planned, not implemented in this version)":
       value: library
-      validator: "not implemented in this version; choose web, service or workspace"
-  validator: "{% if kind not in ['web', 'service', 'workspace'] %}kind={{ kind }} is not implemented in this version (planned); choose web, service or workspace{% endif %}"
+      validator: "not implemented in this version; choose web, service, workspace or rust-cli"
+  validator: "{% if kind not in ['web', 'service', 'workspace', 'rust-cli'] %}kind={{ kind }} is not implemented in this version (planned); choose web, service, workspace or rust-cli{% endif %}"
 node_major:
   type: int
   choices: [26, 24]
   default: 26
-  help: "26 = Active LTS since 2026-10-28; 24 = Maintenance LTS"
+  help: "26 = Active LTS since 2026-10-28; 24 = Maintenance LTS (core agent scripts run on Node in every kind)"
 with_playwright:
   type: bool
-  default: true
+  default: "{{ kind in ['web', 'service'] }}"
   help: "Playwright + axe e2e/security/smoke specs and the Nix-provided Chromium (playwright-driver); kind=web requires it"
-  validator: "{% if kind == 'web' and not with_playwright %}kind=web needs the Nix Chromium (Vitest browser mode, e2e, Lighthouse CI); answer yes{% endif %}{% if kind == 'workspace' and with_playwright %}kind=workspace has no app or browser tests; answer no{% endif %}"
+  validator: "{% if kind == 'web' and not with_playwright %}kind=web needs the Nix Chromium (Vitest browser mode, e2e, Lighthouse CI); answer yes{% endif %}{% if kind not in ['web', 'service'] and with_playwright %}kind={{ kind }} has no browser tests; answer no{% endif %}"
 with_python:
   type: bool
   default: false

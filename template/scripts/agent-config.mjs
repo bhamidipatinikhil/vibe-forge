@@ -21,7 +21,11 @@ try {
 	fail(`opencode.jsonc does not parse: ${error.message}`);
 }
 
-for (const file of ["AGENTS.md", "docs/glossary.md", ".opencode/command/check.md"]) {
+for (const file of [
+	"AGENTS.md",
+	"docs/glossary.md",
+	".opencode/command/check.md",
+]) {
 	if (!existsSync(file)) fail(`missing ${file}`);
 }
 

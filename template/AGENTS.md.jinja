@@ -15,6 +15,23 @@ Process-only workspace: the agent workflow, plans and gates, with no app yet. Ad
 - `opencode.jsonc` is the permission policy: installs and pushes ask, `sudo`/`curl`/force-push are denied. Do not edit the deny rules to get around a prompt; ask the human.
 - Secrets are read-denied (`.env*`, `secrets/`): run the app with `sops exec-env` / `op run`, and never paste a secret into a command.
 - Commits: conventional, small; run `just check` before declaring a task done and paste its last lines as evidence.
+{% elif kind == 'rust-cli' -%}
+# {{ project_name }}
+
+## Commands (run inside the Nix shell; direnv loads it)
+- Gate (what "done" means): `just check` (fmt, clippy, nextest, cargo-deny, docs-with-code); `just ci` adds audit, coverage, mutation score and the release-binary smoke. CI runs exactly `just ci`.
+- One test: `cargo nextest run -p {{ project_slug }} <filter>` · Doc tests: `cargo test --doc --workspace`
+- New dependency: `cargo add <name>` (asks), then `cargo deny check`; Renovate updates the lock.
+- Commit `Cargo.lock` with every dependency change.
+
+## Conventions
+- Layers: `crates/{{ project_slug }}/src/lib.rs` holds logic and unit tests; `src/main.rs` is the thin process boundary (clap parsing, exit codes); `tests/cli.rs` drives the built binary with assert_cmd.
+- Errors: `thiserror` in the library, `anyhow` only in `main`. No `unwrap`/`expect` outside tests and `main`; no `unsafe` without a documented reason.
+- Every public item has a doc comment; clippy runs with `-D warnings`.
+- Tests assert behaviour, not implementation: one normal path and one failure path per feature.
+- Remove what you stop using in the same change. Update `docs/`, README or CHANGELOG with `crates/` changes (`docs-drift.sh` enforces it).
+- Commits: conventional, small; paste `just check`'s last lines as evidence.
+- Secrets are read-denied by `opencode.jsonc`; run with `sops exec-env` and never paste a secret into a command.
 {% else -%}
 # {{ project_name }}
 

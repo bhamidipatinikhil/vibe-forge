@@ -23,6 +23,50 @@ doctor:
     opencode --version
     @echo "doctor OK. Start OpenCode from the dev shell."
 
+{% elif kind == 'rust-cli' %}
+# The fast gate: formatting, clippy, tests, dependency policy and docs-with-code.
+check: fmt-check lint test deny docs agent-config
+
+fmt:
+    cargo fmt --all
+fmt-check:
+    cargo fmt --all -- --check
+lint:
+    cargo clippy --workspace --all-targets --all-features -- -D warnings
+typecheck:
+    cargo check --workspace --all-targets
+test:
+    cargo nextest run --workspace
+doc-test:
+    cargo test --doc --workspace
+# cargo-deny: advisories, license allowlist, bans and registry sources (deny.toml).
+deny:
+    cargo deny check
+audit:
+    cargo audit
+coverage:
+    cargo llvm-cov --workspace --lcov --output-path lcov.info
+mutants:
+    cargo mutants --workspace --timeout 120
+build:
+    cargo build --release
+run:
+    cargo run --
+# The full gate: check plus the oracles CI runs, including the produced binary.
+ci: check audit coverage mutants smoke
+# The produced binary actually works, not just the sources.
+smoke: build
+    target/release/{{ project_slug }} --help >/dev/null
+    target/release/{{ project_slug }} --version >/dev/null
+    test "$(target/release/{{ project_slug }} Ferris)" = "Hello, Ferris!"
+docs:
+    SRC_ROOT=crates bash scripts/docs-drift.sh
+doctor:
+    cargo --version
+    rustc --version
+    opencode --version
+    @echo "doctor OK. Start OpenCode from the dev shell so direnv sees the Nix toolchain."
+
 {% else %}
 # The one gate. lefthook pre-push and CI run exactly `nix develop .#quiet -c just check`.
 check: {% if kind == 'web' %}gen {% endif %}typecheck lint test deadcode arch dup docs db-check agent-config
