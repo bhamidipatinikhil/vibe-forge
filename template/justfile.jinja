@@ -111,7 +111,7 @@ test:
     flutter test --coverage
 # One-time platform scaffold from the Flutter SDK (copies only the platform directory).
 platform:
-    tmp=$$(mktemp -d) && flutter create --platforms={{ flutter_platform }} --project-name={{ project_slug | replace('-', '_') }} "$$tmp/app" >/dev/null && cp -R "$$tmp/app/{{ flutter_platform }}" . && rm -rf "$$tmp"
+    tmp=$(mktemp -d) && flutter create --platforms={{ flutter_platform }} --project-name={{ project_slug | replace('-', '_') }} "$tmp/app" >/dev/null && cp -R "$tmp/app/{{ flutter_platform }}" . && rm -rf "$tmp"
 build: platform
     flutter build {{ flutter_platform }} --release
 ci: check build
